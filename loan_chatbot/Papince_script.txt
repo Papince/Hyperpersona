@@ -1,0 +1,32 @@
+🤖 FinGuard Collection Bot
+Good morning! May I speak with Mr./Ms. Papince? This is Riya calling from FinServe Recovery Department regarding your personal loan ending in 1111.
+👤 You (Simulating Papince)
+Yes, speaking. What is this about?
+🔍 Intent: UNKNOWN 🎭 Sentiment: positive
+🤖 FinGuard Collection Bot
+Thank you for confirming. I'm calling regarding your Personal Loan account ending in 1111. I'd like to walk you through your account status to resolve this.
+👤 You (Simulating Papince)
+Okay, fine. Go ahead.
+🔍 Intent: UNKNOWN 🎭 Sentiment: positive
+🤖 FinGuard Collection Bot
+Mr./Ms. Papince, let's explain the picture. You completed 15 EMIs successfully, paying Rs. 112500 so far. However, your last 5 EMIs (Rs. 37500) are unpaid, and with penalties, the outstanding is Rs. 38000.
+👤 You (Simulating Papince)
+I understand all this, but I'm not in a position to pay right now. I just don't want to pay.
+🔍 Intent: UNKNOWN 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand the situation. Let's look at how we can resolve this.
+👤 You (Simulating Papince)
+I hear you, but I really don't want to pay right now. The money is just not there.
+🔍 Intent: UNKNOWN 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+We have two options: a partial payment of Rs. 7500 today to stop penalty charges, or an EMI holiday pushing arrears to the end of tenure. Which option works for you?
+👤 You (Simulating Papince)
+No, I don't want to do any of this. I'm telling you, I'm not going to pay.
+🔍 Intent: UNKNOWN 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+If not today, can you commit to any date within the next 15 days so we can hold further escalations?
+👤 You (Simulating Papince)
+I'll think about it... but I'm still not sure I want to pay.
+🔍 Intent: UNKNOWN 🎭 Sentiment: positive
+🤖 FinGuard Collection Bot
+Thank you, Mr./Ms. Papince. We've updated your account status and scheduled the next follow-up. Have a good day.

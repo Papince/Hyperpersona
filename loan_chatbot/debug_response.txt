@@ -1,0 +1,5 @@
+=== GROQ ===
+{
+  "next_stage": "STAGE 5 — OBJECTION_HANDLING",
+   "reply": "I understand that you're currently not willing to pay, can you please help me understand what's causing this decision so I can better assist you?"
+}

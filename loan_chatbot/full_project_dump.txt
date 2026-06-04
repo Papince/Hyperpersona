@@ -1,0 +1,2783 @@
+
+==================== ./models.py ====================
+
+import datetime
+from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Date, ForeignKey
+from sqlalchemy.orm import relationship
+from database import Base
+
+class Customer(Base):
+    __tablename__ = 'customers'
+
+    customer_id = Column(Integer, primary_key=True, autoincrement=True)
+    full_name = Column(String, nullable=False)
+    phone_number = Column(String)
+    national_id = Column(String)
+    city = Column(String)
+    occupation = Column(String)
+    preferred_language = Column(String)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+    # Relationships
+    loan = relationship("Loan", back_populates="customer", uselist=False, cascade="all, delete-orphan")
+    hyperpersona = relationship("HyperPersona", back_populates="customer", uselist=False, cascade="all, delete-orphan")
+    conversations = relationship("Conversation", back_populates="customer", cascade="all, delete-orphan")
+    commitments = relationship("PaymentCommitment", back_populates="customer", cascade="all, delete-orphan")
+
+
+class Loan(Base):
+    __tablename__ = 'loans'
+
+    loan_id = Column(Integer, primary_key=True, autoincrement=True)
+    customer_id = Column(Integer, ForeignKey('customers.customer_id', ondelete='CASCADE'), nullable=False)
+    
+    loan_type = Column(String)
+    principal_amount = Column(Float)
+    pending_amount = Column(Float)
+    emi_amount = Column(Float)
+    
+    emi_paid_count = Column(Integer, default=0)
+    emi_pending_count = Column(Integer, default=0)
+    
+    due_date = Column(Date)
+    days_past_due = Column(Integer, default=0)
+    
+    credit_score = Column(Integer)
+    risk_level = Column(String)
+    call_priority = Column(String)
+    
+    payment_emi_missed_reason = Column(String)
+    
+    penalty_charges = Column(Float, default=0.0)
+    interest_rate = Column(Float)
+    loan_start_date = Column(Date)
+    tenure_months = Column(Integer)
+    
+    account_status = Column(String)
+    
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+    # Relationships
+    customer = relationship("Customer", back_populates="loan")
+    conversations = relationship("Conversation", back_populates="loan")
+    commitments = relationship("PaymentCommitment", back_populates="loan")
+
+
+class HyperPersona(Base):
+    __tablename__ = 'hyper_personas'
+
+    hyperpersona_id = Column(Integer, primary_key=True, autoincrement=True)
+    customer_id = Column(Integer, ForeignKey('customers.customer_id', ondelete='CASCADE'), nullable=False)
+    
+    persona_name = Column(String)
+    
+    # Custom high-fidelity columns matching custom personas table
+    payment_persona = Column(String)
+    human_persona = Column(String)
+    interruption_count = Column(Integer, default=0)
+    redirect_acceptance = Column(Float, default=1.0)
+    communication_style = Column(String)
+    
+    listens_patiently = Column(Boolean, default=True)
+    interrupts_often = Column(Boolean, default=False)
+    
+    patience_level = Column(Integer)
+    resistance_level = Column(Float) # Converted from Integer to Float
+    
+    emotional_tone = Column(String)
+    preferred_agent_style = Column(String)
+    max_agent_sentences = Column(Integer, default=2)
+    
+    pause_frequency = Column(String)
+    explanation_depth = Column(String)
+    option_strategy = Column(String)
+    interruption_handling = Column(String)
+    
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+    # Relationships
+    customer = relationship("Customer", back_populates="hyperpersona")
+    conversations = relationship("Conversation", back_populates="hyperpersona")
+
+
+class Conversation(Base):
+    __tablename__ = 'conversations'
+
+    conversation_id = Column(Integer, primary_key=True, autoincrement=True)
+    customer_id = Column(Integer, ForeignKey('customers.customer_id', ondelete='CASCADE'), nullable=False)
+    loan_id = Column(Integer, ForeignKey('loans.loan_id', ondelete='CASCADE'), nullable=False)
+    hyperpersona_id = Column(Integer, ForeignKey('hyper_personas.hyperpersona_id', ondelete='CASCADE'), nullable=False)
+    
+    status = Column(String, default='IN_PROGRESS') # IN_PROGRESS, COMPLETED
+    
+    started_at = Column(DateTime, default=datetime.datetime.utcnow)
+    ended_at = Column(DateTime)
+    
+    summary = Column(String)
+    payment_intent = Column(String) # promised, refused, partial, escalate, unknown
+    
+    promised_payment_date = Column(Date)
+    promised_amount = Column(Float)
+    
+    missed_emi_reason = Column(String)
+    next_action = Column(String)
+    
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+    # Relationships
+    customer = relationship("Customer", back_populates="conversations")
+    loan = relationship("Loan", back_populates="conversations")
+    hyperpersona = relationship("HyperPersona", back_populates="conversations")
+    messages = relationship("Message", back_populates="conversation", cascade="all, delete-orphan")
+    commitments = relationship("PaymentCommitment", back_populates="conversation", cascade="all, delete-orphan")
+
+
+class Message(Base):
+    __tablename__ = 'messages'
+
+    message_id = Column(Integer, primary_key=True, autoincrement=True)
+    conversation_id = Column(Integer, ForeignKey('conversations.conversation_id', ondelete='CASCADE'), nullable=False)
+    
+    sender = Column(String) # customer, agent (chatbot)
+    message_text = Column(String, nullable=False)
+    
+    detected_intent = Column(String)
+    sentiment = Column(String)
+    
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    # Relationships
+    conversation = relationship("Conversation", back_populates="messages")
+
+
+class PaymentCommitment(Base):
+    __tablename__ = 'payment_commitments'
+
+    commitment_id = Column(Integer, primary_key=True, autoincrement=True)
+    customer_id = Column(Integer, ForeignKey('customers.customer_id', ondelete='CASCADE'), nullable=False)
+    loan_id = Column(Integer, ForeignKey('loans.loan_id', ondelete='CASCADE'), nullable=False)
+    conversation_id = Column(Integer, ForeignKey('conversations.conversation_id', ondelete='CASCADE'), nullable=False)
+    
+    promised_amount = Column(Float)
+    promised_date = Column(Date)
+    commitment_status = Column(String, default='ACTIVE') # ACTIVE, MET, BROKEN
+    
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+    # Relationships
+    customer = relationship("Customer", back_populates="commitments")
+    loan = relationship("Loan", back_populates="commitments")
+    conversation = relationship("Conversation", back_populates="commitments")
+
+==================== ./requirements.txt ====================
+
+# Core Frontend Framework
+streamlit>=1.30.0
+
+# Database & ORM Mapping
+sqlalchemy>=2.0.0
+
+# Data Validation & Parsing
+pydantic>=2.0.0
+
+# Configuration & Environment
+python-dotenv>=1.0.0
+
+# Artificial Intelligence Clients
+google-generativeai>=0.3.0
+openai>=1.0.0
+
+==================== ./database.py ====================
+
+import os
+from dotenv import load_dotenv
+from sqlalchemy import create_engine
+from sqlalchemy.orm import declarative_base, sessionmaker, scoped_session
+
+# Load environment variables
+load_dotenv()
+
+# Fetch DB URL with a fallback
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///loan_chatbot.db")
+
+# In SQLite, we need to allow multi-threading for Streamlit
+connect_args = {}
+if DATABASE_URL.startswith("sqlite"):
+    connect_args = {"check_same_thread": False}
+
+engine = create_engine(DATABASE_URL, connect_args=connect_args)
+
+# Scoped session for thread-safety in Streamlit
+session_factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+SessionLocal = scoped_session(session_factory)
+
+Base = declarative_base()
+
+def get_session():
+    """Context manager for database sessions."""
+    session = SessionLocal()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+==================== ./agent_persona_flow.md ====================
+
+# FinGuard AI: Dynamic Persona Evaluation & Proactive Conversation Flow
+
+This document details the underlying engineering architecture of the **FinGuard AI Repayment Chatbot**, specifically detailing how customer personas are evaluated, loaded upon secure authentication, and fed directly to the AI cognitive engine to proactively initiate tailored collection dialogues.
+
+---
+
+## 🏗️ System Flow Diagram
+
+The sequence below illustrates the automated cycle from login authentication, database retrieval, to the proactive outbound greeting:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer as 👤 Borrower (e.g., Papince or Abhay)
+    participant UI as 🎨 app.py (Streamlit Frontend)
+    participant DB as 🗄️ SQLite Database
+    participant Service as ⚙️ Chat Service & Prompt Builder
+    participant LLM as 🧠 AI Engine (Gemini / OpenAI)
+
+    %% Stage 1: Login
+    Customer->>UI: Enters registered Name & Phone Number
+    UI->>DB: Queries Customer tablecase-insensitively
+    DB-->>UI: Matches credentials and returns Customer ID
+    
+    %% Stage 2: Extraction
+    UI->>DB: Fetches linked Loan details & HyperPersona config
+    DB-->>UI: Instantiates row data objects
+    Note over UI: Stores objects in Streamlit Session State<br/>(st.session_state.logged_in_customer_id)
+
+    %% Stage 3: Proactive Outbound Calling
+    Customer->>UI: Clicks "Start Chatbot Conversation"
+    UI->>DB: Creates and writes 'IN_PROGRESS' Conversation row
+    UI->>Service: Calls generate_chatbot_reply(customer, loan, persona)
+    Service->>LLM: Formats detailed System Prompt with persona parameters
+    LLM-->>Service: Generates proactive greeting (Paragraph vs 1-line check)
+    Service-->>UI: Renders greeting in agent chat bubble
+    UI->>DB: Appends greeting to messages table as first entry
+```
+
+---
+
+## 📂 Key Architecture Modules
+
+### 1. The Evaluation Phase (Database Setup)
+*   **Source File**: [`loan_chatbot/seed.py`](file:///c:/Users/guppapin/Desktop/Hyperpersona/loan_chatbot/seed.py)
+*   **How it works**: Before any session, the system evaluates the customer's behavioral matrix and seeds it into the SQLite table `hyper_personas`.
+    *   **Papince** is seeded with cooperative metrics: high redirect acceptance (`0.92`), a patient demeanor, and is flagged for detailed paragraph conversations (`max_agent_sentences=3`).
+    *   **Abhay** is seeded with interruptive metrics: low patience, high interruption tendencies (`interruption_count=6`), and is flagged for ultra-short single-sentence pacing (`max_agent_sentences=1`).
+
+### 2. The Extraction & State Injection Phase (User Login)
+*   **Source File**: [`loan_chatbot/app.py`](file:///c:/Users/guppapin/Desktop/Hyperpersona/loan_chatbot/app.py)
+*   **How it works**: 
+    1.  When credentials are input, the app calls [`repositories/customer_repo.py`](file:///c:/Users/guppapin/Desktop/Hyperpersona/loan_chatbot/repositories/customer_repo.py) to run:
+        ```python
+        matched_customer = customer_repo.get_customer_by_credentials(session, login_name, login_phone)
+        ```
+    2.  Once authenticated, Streamlit's reactive loop triggers the `get_db_data()` function:
+        ```python
+        def get_db_data():
+            ...
+            if st.session_state.logged_in_customer_id:
+                customer = customer_repo.get_customer_by_id(session, st.session_state.logged_in_customer_id)
+                loan = loan_repo.get_loan_by_customer_id(session, customer.customer_id)
+                persona = persona_repo.get_persona_by_customer_id(session, customer.customer_id)
+                return customers, customer, loan, persona
+        ```
+    3.  This retrieves the custom fields from SQLite and keeps them loaded in memory.
+
+### 3. The Proactive Communication Phase (Outbound Contact)
+*   **Source File**: [`loan_chatbot/services/chat_service.py`](file:///c:/Users/guppapin/Desktop/Hyperpersona/loan_chatbot/services/chat_service.py)
+*   **How it works**:
+    1.  The agent acts proactively without waiting for the customer's text. Clicking **"Start Chatbot Conversation"** triggers the initial call flow.
+    2.  `chat_service.generate_chatbot_reply()` receives the loaded database objects (`customer`, `loan`, `persona`).
+    3.  [`services/prompt_builder.py`](file:///c:/Users/guppapin/Desktop/Hyperpersona/loan_chatbot/services/prompt_builder.py) dynamically structures the system guidelines based on these database records:
+        ```python
+        system_prompt = build_system_prompt(customer, loan, persona)
+        ```
+
+---
+
+## 🔬 Comparison: Dynamic Persona Adaptation in Action
+
+Because the prompt is structured on-the-fly using the database fields rather than hardcoded scripts, the AI adapts completely between different accounts:
+
+### Scenario A: Papince (Detailed & Patient)
+*   **Loaded Database Metrics**:
+    *   `max_agent_sentences = 3`
+    *   `explanation_depth = "detailed"`
+    *   `option_strategy = "multiple_options"`
+    *   `interruption_handling = "listen"`
+*   **AI Agent Greeting & Behavior**:
+    *   *System Guideline*: *"Begin with a complete, warm professional introduction... Use detailed paragraphs up to 3 sentences long."*
+    *   *Generated Greeting*: `"Good morning! May I speak with Mr. Papince? This is Riya calling from FinServe Recovery Department. I'm calling regarding your personal loan account ending in 4872. Is this a good time to discuss resolving this outstanding balance?"`
+
+### Scenario B: Abhay (Brief & Interruptive)
+*   **Loaded Database Metrics**:
+    *   `max_agent_sentences = 1`
+    *   `explanation_depth = "brief"`
+    *   `option_strategy = "one_option"`
+    *   `interruption_handling = "yield"`
+*   **AI Agent Greeting & Behavior**:
+    *   *System Guideline*: *"Open with an ultra-brief, single phrase check. For example: 'Good morning. Mr. Abhay?' Then wait for response. Do not say anything else."*
+    *   *Generated Greeting*: `"Good morning. Mr. Abhay?"`
+    *   *Dialogue Continuation*: The agent continues using only 1 sentence at a time, asking permission before detailing consequences (*e.g., "But one thing - may I say?"*), preventing Abhay from cutting off lengthy explanations.
+
+==================== ./utils/constants.py ====================
+
+# Intent types required by user request
+INTENTS = [
+    "WANTS_TO_PAY",
+    "PARTIAL_PAYMENT",
+    "NEEDS_EXTENSION",
+    "CANNOT_PAY",
+    "LOST_JOB",
+    "MEDICAL_EMERGENCY",
+    "DISPUTES_AMOUNT",
+    "ALREADY_PAID",
+    "WANTS_HUMAN_AGENT",
+    "ANGRY",
+    "CONFUSED",
+    "UNKNOWN"
+]
+
+# Sentiment types required by user request
+SENTIMENTS = [
+    "positive",
+    "neutral",
+    "negative",
+    "angry",
+    "frustrated",
+    "stressed",
+    "hopeful"
+]
+
+# Standard fallbacks for Rule-based Mode when API Keys are missing
+# Fully generic, dynamically formatted placeholders to prevent ANY user info hardcoding
+GREETINGS_BY_PERSONA = {
+    "Cooperative_Detailed": "Good morning! May I please speak with Mr./Ms. {full_name}? This is Riya calling from FinServe Recovery Department. I'm calling regarding your {loan_type} account ending in {last_four_digits_national_id}. I'd like to take a few minutes to walk you through your account status and understand how we can resolve this together. Is this a good time?",
+    "Interruptive_Brief": "Good morning. Mr./Ms. {full_name}?",
+    "Good Listener": "Namaste! I am the automated care assistant. I hope you are doing well. I am calling to discuss your pending EMI of Rs. {emi_amount} for your {loan_type} which is past due by {days_past_due} days. Could we discuss how you'd like to address this today?",
+    "Frequent Interrupter": "Hello. I am calling about your past due EMI of Rs. {emi_amount}. When can we expect payment?",
+    "Angry Customer": "Hello, I understand this call might find you at a difficult time. I am here to help you resolve your past due EMI of Rs. {emi_amount} on your {loan_type}. Let's work together to find a solution.",
+    "Stressed Customer": "Hello, please do not worry. I'm calling to see how we can assist you with your outstanding {loan_type} EMI of Rs. {emi_amount}. We can explore flexible options together.",
+    "Resistant Customer": "Hello. Your {loan_type} account has an overdue EMI of Rs. {emi_amount}. It is currently {days_past_due} days past due. We need to establish a clear payment plan.",
+    "Confused Customer": "Hello! I am calling from our support team to help explain your outstanding loan EMI. Currently, there is an unpaid amount of Rs. {emi_amount} for your {loan_type}. Let's go through it step by step.",
+    "Cooperative Customer": "Namaste! Thank you for your time. I am calling regarding your overdue EMI of Rs. {emi_amount} on your {loan_type}. Could you let me know if we can arrange the payment today?",
+    "Financially Distressed Customer": "Hello. I am calling regarding your overdue EMI of Rs. {emi_amount}. We understand times are extremely tough, and we want to help find an affordable way to keep your account active.",
+    "Busy Professional": "Hello. This is regarding your overdue {loan_type} EMI of Rs. {emi_amount}. I will keep this extremely brief as I understand you are busy. When can we process this payment?",
+    "Skeptical Customer": "Hello. This is the official loan care representative regarding your overdue EMI of Rs. {emi_amount}. I can provide all verified details of your loan agreement to proceed."
+}
+
+# Fallback Replies with full template support for dynamic, non-hardcoded metric integration
+FALLBACK_REPLIES = {
+    "WANTS_TO_PAY": "Thank you so much, Mr./Ms. {full_name}. I can help record this promise. Could you confirm that the overdue EMI of Rs. {emi_amount} (total outstanding Rs. {total_due_with_penalties}) will be paid, and by which date?",
+    "PARTIAL_PAYMENT": "We understand and appreciate your willingness to pay, Mr./Ms. {full_name}. Out of your overdue Rs. {total_overdue_emi_amount}, what partial amount can you pay today, and when can we expect the remaining balance?",
+    "NEEDS_EXTENSION": "I see. We can grant a short extension. Could you please specify a realistic date by which you will clear the outstanding Rs. {total_due_with_penalties}?",
+    "CANNOT_PAY": "I understand you are facing a difficult situation, Mr./Ms. {full_name}. However, keeping this Rs. {principal_amount} {loan_type} overdue can lead to a credit score reduction from your current {credit_score}. Is there any way you can arrange Rs. {emi_amount} today?",
+    "LOST_JOB": "I am deeply sorry to hear about your job loss. That must be incredibly stressful. We want to support you. Can you make a small, symbolic payment toward your Rs. {emi_amount} monthly installment while you look for a new role?",
+    "MEDICAL_EMERGENCY": "Please take care of your health first. We are sorry for this emergency. To keep your Rs. {principal_amount} loan from escalating beyond {days_past_due} days, can we schedule a payment of Rs. {emi_amount} for a couple of weeks from now?",
+    "DISPUTES_AMOUNT": "I understand you have questions about the outstanding Rs. {total_due_with_penalties}. I've noted that you dispute the fees of Rs. {penalty_charges}. Let's arrange a callback with a human auditor, but in the meantime, can we secure the base EMI of Rs. {emi_amount}?",
+    "ALREADY_PAID": "Thank you for letting me know, Mr./Ms. {full_name}! If you have already paid, it can take 24-48 hours to update in our system. Do you happen to have the transaction reference number or date of payment?",
+    "WANTS_HUMAN_AGENT": "I understand. I am marking this conversation to be transferred to a senior collection manager immediately to discuss your Rs. {principal_amount} loan. They will call you back on your registered phone number {phone_number}.",
+    "ANGRY": "I sincerely apologize if our communication caused any frustration, Mr./Ms. {full_name}. I am here to find a mutually beneficial solution. Let's look at the options for your Rs. {emi_amount} installment without any pressure.",
+    "CONFUSED": "No problem at all! Let me clarify: your monthly EMI is Rs. {emi_amount}, and you have {emi_pending_count} pending EMIs, totaling Rs. {total_overdue_emi_amount}. With penalty charges of Rs. {penalty_charges}, the total due is Rs. {total_due_with_penalties}. Does that make sense?",
+    "UNKNOWN": "I understand, Mr./Ms. {full_name}. Could you please share more details about your current status, so we can find the best repayment option for your {loan_type} account?"
+}
+
+==================== ./repositories/conversation_repo.py ====================
+
+import datetime
+from sqlalchemy.orm import Session
+from models import Conversation, Message, PaymentCommitment
+
+def start_conversation(session: Session, customer_id: int, loan_id: int, hyperpersona_id: int):
+    """Start a new loan collection conversation and store it in the database."""
+    conversation = Conversation(
+        customer_id=customer_id,
+        loan_id=loan_id,
+        hyperpersona_id=hyperpersona_id,
+        status='IN_PROGRESS',
+        started_at=datetime.datetime.utcnow()
+    )
+    session.add(conversation)
+    session.commit()
+    session.refresh(conversation)
+    return conversation
+
+def add_message(session: Session, conversation_id: int, sender: str, message_text: str, detected_intent: str = None, sentiment: str = None):
+    """Store an individual message in a conversation."""
+    message = Message(
+        conversation_id=conversation_id,
+        sender=sender,
+        message_text=message_text,
+        detected_intent=detected_intent,
+        sentiment=sentiment,
+        created_at=datetime.datetime.utcnow()
+    )
+    session.add(message)
+    session.commit()
+    session.refresh(message)
+    return message
+
+def get_conversation_messages(session: Session, conversation_id: int):
+    """Retrieve all messages belonging to a conversation ordered chronologically."""
+    return session.query(Message).filter(Message.conversation_id == conversation_id).order_by(Message.message_id.asc()).all()
+
+def end_conversation(session: Session, conversation_id: int, summary_data: dict):
+    """
+    Finalize a conversation: set its status to COMPLETED, record the session end, 
+    and store summary metrics, next actions, and parsed payment intents.
+    """
+    conversation = session.query(Conversation).filter(Conversation.conversation_id == conversation_id).first()
+    if not conversation:
+        return None
+    
+    conversation.status = 'COMPLETED'
+    conversation.ended_at = datetime.datetime.utcnow()
+    
+    # Store fields from summary generator JSON
+    conversation.summary = summary_data.get("summary")
+    conversation.payment_intent = summary_data.get("payment_intent", "unknown")
+    conversation.missed_emi_reason = summary_data.get("missed_emi_reason")
+    conversation.next_action = summary_data.get("next_action")
+    
+    # Handle parsing of dates and amounts
+    promised_date = summary_data.get("promised_payment_date")
+    if promised_date:
+        if isinstance(promised_date, str):
+            try:
+                conversation.promised_payment_date = datetime.datetime.strptime(promised_date, "%Y-%m-%d").date()
+            except ValueError:
+                # If date is invalid format, skip or store None
+                pass
+        elif isinstance(promised_date, (datetime.date, datetime.datetime)):
+            conversation.promised_payment_date = promised_date
+            
+    promised_amount = summary_data.get("promised_amount")
+    if promised_amount is not None:
+        try:
+            conversation.promised_amount = float(promised_amount)
+        except (ValueError, TypeError):
+            pass
+            
+    session.commit()
+    session.refresh(conversation)
+    return conversation
+
+def create_payment_commitment(session: Session, customer_id: int, loan_id: int, conversation_id: int, amount: float, date_obj):
+    """Record an official repayment commitment for tracking purposes."""
+    # Convert string to date object if needed
+    final_date = date_obj
+    if isinstance(date_obj, str):
+        try:
+            final_date = datetime.datetime.strptime(date_obj, "%Y-%m-%d").date()
+        except ValueError:
+            final_date = None
+
+    commitment = PaymentCommitment(
+        customer_id=customer_id,
+        loan_id=loan_id,
+        conversation_id=conversation_id,
+        promised_amount=amount,
+        promised_date=final_date,
+        commitment_status='ACTIVE'
+    )
+    session.add(commitment)
+    session.commit()
+    session.refresh(commitment)
+    return commitment
+
+==================== ./repositories/persona_repo.py ====================
+
+from sqlalchemy.orm import Session
+from models import HyperPersona
+
+def get_persona_by_customer_id(session: Session, customer_id: int):
+    """Retrieve the single hyper-persona associated with a customer_id."""
+    return session.query(HyperPersona).filter(HyperPersona.customer_id == customer_id).first()
+
+==================== ./repositories/customer_repo.py ====================
+
+from sqlalchemy.orm import Session
+from models import Customer
+
+def get_all_customers(session: Session):
+    """Retrieve all customers from the database."""
+    return session.query(Customer).all()
+
+def get_customer_by_id(session: Session, customer_id: int):
+    """Retrieve a specific customer by their primary key ID."""
+    return session.query(Customer).filter(Customer.customer_id == customer_id).first()
+
+def get_customer_by_credentials(session: Session, full_name: str, phone_number: str):
+    """
+    Retrieve a customer by matching full_name and phone_number.
+    Performs case-insensitive matching for full_name and strips whitespace from both.
+    """
+    if not full_name or not phone_number:
+        return None
+        
+    cleaned_name = full_name.strip().lower()
+    cleaned_phone = phone_number.strip()
+    
+    customers = session.query(Customer).filter(Customer.phone_number == cleaned_phone).all()
+    for cust in customers:
+        if cust.full_name.strip().lower() == cleaned_name:
+            return cust
+    return None
+
+==================== ./repositories/loan_repo.py ====================
+
+from sqlalchemy.orm import Session
+from models import Loan
+
+def get_loan_by_customer_id(session: Session, customer_id: int):
+    """Retrieve the single active loan associated with a customer_id."""
+    return session.query(Loan).filter(Loan.customer_id == customer_id).first()
+
+==================== ./README.md ====================
+
+# FinGuard AI: Hyper-Persona Loan Collection Chatbot
+
+FinGuard AI is a complete, text-based interactive loan EMI collection chatbot built using **Python, SQLite, SQLAlchemy, and Streamlit**. It uses customer, loan, and cognitive hyper-persona profiles to drive empathetic, compliant, and highly personalized collection dialogues.
+
+The chatbot integrates **Google Gemini API** (with OpenAI API fallback and a sophisticated rule-based fallback system if API keys are not supplied) to safely identify intent, analyze emotional sentiment, and write conversation summary audits back to SQLite.
+
+---
+
+## 🚀 Key Features
+
+1. **Secure Customer Login Screen**: Customers log in with their Full Name and Phone Number. An interactive **Demo Credentials & Persona Index** drawer lists all seeded customer credentials for rapid 1-click testing.
+2. **Comprehensive Dashboard**: View full borrower demographics, overdue loan grids (Principal, Pending, EMIs, Penalty Charges, Days Past Due, Credit Score, Call Priority), and the active **Hyper-Persona Traits Card** (showing patience, resistance levels, pause frequency, and conversation strategies).
+3. **Hyper-Persona Driven Chatbot**: Start an automated collection session. The bot adjusts its tone, language, response length (obeying `max_agent_sentences`), and negotiation tactics based on the persona.
+4. **Real-time Intent & Sentiment Tagging**: Displays colored badges for detected customer intent (e.g. `LOST_JOB`, `MEDICAL_EMERGENCY`, `WANTS_TO_PAY`) and sentiment (e.g. `angry`, `stressed`, `hopeful`) as the dialogue flows.
+5. **Session Lock & Summary Audits**: Ending a conversation locks the interface and triggers an automated extraction service. It writes an executive summary, missed payment reason, risk assessment, next action, and captured repayment commitments directly to SQLite.
+6. **Graceful Fallbacks**: Fully operational rule-based fallback system if no API keys are present.
+
+---
+
+## 🛠️ Technology Stack
+
+* **Frontend**: Streamlit (with Custom HSL Glassmorphic CSS Styling)
+* **Database**: SQLite
+* **ORM**: SQLAlchemy
+* **AI Intelligence**: Google Gemini API (`google-generativeai`)
+* **AI Fallback**: OpenAI API (`openai`)
+* **Environment variables**: `python-dotenv`
+
+---
+
+## 📂 Project Structure
+
+```text
+loan_chatbot/
+├── app.py                     # Main Streamlit user interface & routes
+├── database.py                # Database connection, engines, & scoped session manager
+├── models.py                  # SQLAlchemy Database Tables & Mappings
+├── seed.py                    # Drops tables, recreates, & seeds 10 Indian profiles
+├── requirements.txt           # Python library dependencies
+├── .env.example               # Template environment configuration file
+├── README.md                  # Setup guidelines and system documentation
+│
+├── services/
+│   ├── prompt_builder.py      # Formats parameters into prompt templates
+│   ├── chat_service.py        # Generates persona-conforming bot replies
+│   ├── intent_detector.py     # Classifies customer's primary intents
+│   ├── sentiment_detector.py  # Determines customer's emotional sentiment
+│   └── summary_generator.py   # Synthesizes call transcripts into JSON audit records
+│
+├── repositories/
+│   ├── customer_repo.py       # Helper database operations for customers
+│   ├── loan_repo.py           # Helper database operations for loans
+│   ├── persona_repo.py        # Helper database operations for personas
+│   └── conversation_repo.py   # Manages chats, messages, and repayment commitments
+│
+└── utils/
+    └── constants.py           # Stores enums, intent mappings, and fallback response banks
+```
+
+---
+
+## 👥 Seeded Indian Borrower Personas
+
+Running `seed.py` creates exactly 10 comprehensive customer profiles reflecting realistic Indian borrowers:
+
+1. **Rajesh Kumar** (Delhi) - **Good Listener**: Patient, cooperative, and willing to hear options.
+2. **Abhay** (Mumbai) - **Frequent Interrupter**: Impatient, cuts off lines, requires extremely short, direct replies.
+3. **Amit Patel** (Ahmedabad) - **Angry Customer**: Hostile, irritated by fees, requires high empathy and non-defensive persuasion.
+4. **Sunita Reddy** (Hyderabad) - **Stressed Customer**: Anxious due to personal issues, responds to comforting and reassuring styles.
+5. **Vikram Singh** (Jaipur) - **Resistant Customer**: High resistance, cold, demands factual statements without over-persuasion.
+6. **Kavitha Nair** (Kochi) - **Confused Customer**: Uncertain of dues, needs simple explanations and step-by-step guidance.
+7. **Deepak Verma** (Bangalore) - **Cooperative Customer**: Polite, software engineer, intends to clear balance quickly.
+8. **Sanjay Gupta** (Kolkata) - **Financially Distressed**: Depressed due to taxi income drop, needs flexible options and minimal pressure.
+9. **Meera Iyer** (Chennai) - **Busy Professional**: Corporate lawyer, wants speed, fast-paced discussion, and minimal explanations.
+10. **Rohan Deshmukh** (Pune) - **Skeptical Customer**: Retired clerk, suspicious, demands formal credentials and verified loan agreement links.
+
+---
+
+## 🔧 Installation & Setup
+
+### For UNIX / macOS:
+
+```bash
+# 1. Clone or navigate to the directory
+cd loan_chatbot
+
+# 2. Create a virtual environment
+python -m venv venv
+
+# 3. Activate the virtual environment
+source venv/bin/activate
+
+# 4. Install dependencies
+pip install -r requirements.txt
+
+# 5. Copy the environment template
+cp .env.example .env
+
+# 6. (Optional) Edit the .env file and add your GEMINI_API_KEY or OPENAI_API_KEY
+# If left blank, the system automatically uses highly structured, persona-specific fallback banks.
+
+# 7. Seed the database with the 10 Indian customer profiles
+python seed.py
+
+# 8. Start the Streamlit application
+streamlit run app.py
+```
+
+### For Windows:
+
+```cmd
+# 1. Navigate to the directory
+cd loan_chatbot
+
+# 2. Create a virtual environment
+python -m venv venv
+
+# 3. Activate the virtual environment
+venv\Scripts\activate
+
+# 4. Install dependencies
+pip install -r requirements.txt
+
+# 5. Copy the environment template
+copy .env.example .env
+
+# 6. (Optional) Open the .env file and paste your API keys:
+# GEMINI_API_KEY="your-gemini-key-here"
+
+# 7. Seed the database
+python seed.py
+
+# 8. Run the application
+streamlit run app.py
+```
+
+---
+
+## 🧪 Testing Guidelines
+
+1. **Login**: Open the expandable **Demo Credentials** drawer on the login page. Pick any profile (e.g. *Amit Patel* for Angry, or *Abhay* for Interrupter). Click **Quick Login** next to them to bypass typing.
+2. **Start Conversation**: Review the loaded cards on the left showing their profile, outstanding balances, and persona traits. Click **Start Chatbot Conversation** on the right.
+3. **Simulate Dialogue**: Type messages into the chat input on behalf of the customer. Notice how:
+   - The bot replies in the customer's language preference if specified.
+   - The bot respects sentence limit guidelines (e.g., Priya's bot replies with brief 1-sentence queries, Rajesh's bot provides detailed explanations).
+   - Real-time **Intent** and **Sentiment** analysis badges immediately populate.
+4. **Repayment Commitment**: Type: *"Okay, I will pay Rs. 8000 by next Friday."* (or *"today"* / *"tomorrow"*).
+5. **End Conversation**: Click **End Conversation & Generate Summary**. Review the populated call audit cards:
+   - Missed EMI reason, risk assessment, next recommended action are extracted.
+   - The **Repayment Commitment Promise** box will activate in green, certifying that a formal entry has been appended to the SQLite `payment_commitments` database table.
+
+==================== ./seed.py ====================
+
+import datetime
+from database import engine, Base, session_factory
+from models import Customer, Loan, HyperPersona
+
+def seed_database():
+    """Drops tables, recreates them, and seeds custom customer-loan-persona profiles."""
+    print("Dropping existing tables...")
+    Base.metadata.drop_all(bind=engine)
+    
+    print("Creating new tables...")
+    Base.metadata.create_all(bind=engine)
+    
+    session = session_factory()
+    
+    print("Seeding custom customer, loan, and persona data...")
+    
+    # IDENTICAL LOAN OBJECT for both Papince and Abhay
+    # This represents the exact same financial delinquency context
+    def create_identical_loan(cust_id):
+        return Loan(
+            customer_id=cust_id,
+            loan_type="Personal Loan",
+            principal_amount=300000.0,
+            pending_amount=45000.0,
+            emi_amount=7500.0,
+            emi_paid_count=15,
+            emi_pending_count=5,
+            due_date=datetime.date(2026, 5, 15), # 19 Days past due relative to June 3, 2026
+            days_past_due=19,
+            credit_score=680,
+            risk_level="Medium",
+            call_priority="High",
+            payment_emi_missed_reason="Not captured yet",
+            penalty_charges=500.0,
+            interest_rate=12.0,
+            loan_start_date=datetime.date(2025, 2, 15),
+            tenure_months=20,
+            account_status="Overdue"
+        )
+
+    # 1. Custom Customer: Papince
+    c1 = Customer(
+        full_name="Papince",
+        phone_number="7011019759",
+        national_id="XXXX-XXXX-1111",
+        city="Delhi",
+        occupation="Business Owner",
+        preferred_language="English"
+    )
+    session.add(c1)
+    session.flush()
+    
+    l1 = create_identical_loan(c1.customer_id)
+    hp1 = HyperPersona(
+        customer_id=c1.customer_id,
+        persona_name="Papince (Cooperative Negotiator)",
+        payment_persona="PP-04 Negotiator",
+        human_persona="HP-09 Cooperative Listener",
+        interruption_count=0,
+        redirect_acceptance=0.92,
+        communication_style="Direct",
+        listens_patiently=True,
+        interrupts_often=False,
+        patience_level=9,
+        resistance_level=0.70, # Updated to match identical refusal strength
+        emotional_tone="Calm",
+        preferred_agent_style="Empathetic Detailed",
+        max_agent_sentences=3,
+        pause_frequency="low",
+        explanation_depth="detailed",
+        option_strategy="multiple_options",
+        interruption_handling="listen"
+    )
+    session.add_all([l1, hp1])
+
+    # 2. Custom Customer: Abhay
+    c2 = Customer(
+        full_name="Abhay",
+        phone_number="9876543211",
+        national_id="XXXX-XXXX-2222",
+        city="Mumbai",
+        occupation="Software Consultant",
+        preferred_language="English"
+    )
+    session.add(c2)
+    session.flush()
+    
+    l2 = create_identical_loan(c2.customer_id)
+    hp2 = HyperPersona(
+        customer_id=c2.customer_id,
+        persona_name="Abhay (Defensive Interrupter)",
+        payment_persona="PP-04 Negotiator",
+        human_persona="HP-10 Interruptive Listener",
+        interruption_count=6,
+        redirect_acceptance=0.90, # Updated to 0.90
+        communication_style="Interruptive",
+        listens_patiently=False,
+        interrupts_often=True,
+        patience_level=3, # Updated patience_level to 3
+        resistance_level=0.70, # Updated to match identical refusal strength (0.70)
+        emotional_tone="Calm", # Updated to Calm
+        preferred_agent_style="Concise Direct",
+        max_agent_sentences=1,
+        pause_frequency="high",
+        explanation_depth="brief",
+        option_strategy="one_option",
+        interruption_handling="yield"
+    )
+    session.add_all([l2, hp2])
+
+    # 3. Customer 3: Sunita Reddy (Stressed Customer)
+    c3 = Customer(
+        full_name="Sunita Reddy",
+        phone_number="9876543212",
+        national_id="XXXX-XXXX-3333",
+        city="Hyderabad",
+        occupation="School Teacher",
+        preferred_language="Telugu"
+    )
+    session.add(c3)
+    session.flush()
+    l3 = Loan(
+        customer_id=c3.customer_id,
+        loan_type="Two-Wheeler Loan",
+        principal_amount=120000.0,
+        pending_amount=35000.0,
+        emi_amount=3500.0,
+        emi_paid_count=24,
+        emi_pending_count=10,
+        due_date=datetime.date(2026, 4, 30),
+        days_past_due=34,
+        credit_score=620,
+        risk_level="High",
+        call_priority="High",
+        payment_emi_missed_reason="Not captured yet",
+        penalty_charges=500.0,
+        interest_rate=12.0,
+        loan_start_date=datetime.date(2023, 10, 1),
+        tenure_months=34,
+        account_status="Overdue"
+    )
+    hp3 = HyperPersona(
+        customer_id=c3.customer_id,
+        persona_name="Stressed Customer",
+        payment_persona="PP-02 Compliant",
+        human_persona="HP-03 Supportive Anxious",
+        interruption_count=1,
+        redirect_acceptance=0.85,
+        communication_style="Supportive",
+        listens_patiently=True,
+        interrupts_often=False,
+        patience_level=4,
+        resistance_level=0.50,
+        emotional_tone="Anxious",
+        preferred_agent_style="Supportive",
+        max_agent_sentences=2,
+        pause_frequency="medium",
+        explanation_depth="detailed",
+        option_strategy="multiple_options",
+        interruption_handling="reassure"
+    )
+    session.add_all([l3, hp3])
+
+    # 4. Customer 4: Amit Patel (Angry Customer)
+    c4 = Customer(
+        full_name="Amit Patel",
+        phone_number="9876543213",
+        national_id="XXXX-XXXX-4444",
+        city="Ahmedabad",
+        occupation="Retail Distributor",
+        preferred_language="Gujarati"
+    )
+    session.add(c4)
+    session.flush()
+    l4 = Loan(
+        customer_id=c4.customer_id,
+        loan_type="Business Loan",
+        principal_amount=1500000.0,
+        pending_amount=600000.0,
+        emi_amount=50000.0,
+        emi_paid_count=24,
+        emi_pending_count=12,
+        due_date=datetime.date(2026, 5, 5),
+        days_past_due=29,
+        credit_score=580,
+        risk_level="High",
+        call_priority="Critical",
+        payment_emi_missed_reason="Not captured yet",
+        penalty_charges=4500.0,
+        interest_rate=16.0,
+        loan_start_date=datetime.date(2023, 5, 10),
+        tenure_months=36,
+        account_status="Overdue"
+    )
+    hp4 = HyperPersona(
+        customer_id=c4.customer_id,
+        persona_name="Angry Customer",
+        payment_persona="PP-05 Hostile",
+        human_persona="HP-05 Resentful",
+        interruption_count=5,
+        redirect_acceptance=0.15,
+        communication_style="Combative",
+        listens_patiently=False,
+        interrupts_often=True,
+        patience_level=1,
+        resistance_level=0.85,
+        emotional_tone="Hostile",
+        preferred_agent_style="Empathetic",
+        max_agent_sentences=2,
+        pause_frequency="medium",
+        explanation_depth="brief",
+        option_strategy="one_option",
+        interruption_handling="de-escalate"
+    )
+    session.add_all([l4, hp4])
+
+    # 5. Customer 5: Vikram Singh (Resistant Customer)
+    c5 = Customer(
+        full_name="Vikram Singh",
+        phone_number="9876543214",
+        national_id="XXXX-XXXX-5555",
+        city="Jaipur",
+        occupation="Contractor",
+        preferred_language="Hindi"
+    )
+    session.add(c5)
+    session.flush()
+    l5 = Loan(
+        customer_id=c5.customer_id,
+        loan_type="Home Improvement Loan",
+        principal_amount=500000.0,
+        pending_amount=180000.0,
+        emi_amount=15000.0,
+        emi_paid_count=36,
+        emi_pending_count=12,
+        due_date=datetime.date(2026, 5, 15),
+        days_past_due=19,
+        credit_score=710,
+        risk_level="Medium",
+        call_priority="Medium",
+        payment_emi_missed_reason="Not captured yet",
+        penalty_charges=1200.0,
+        interest_rate=10.5,
+        loan_start_date=datetime.date(2022, 5, 20),
+        tenure_months=48,
+        account_status="Overdue"
+    )
+    hp5 = HyperPersona(
+        customer_id=c5.customer_id,
+        persona_name="Resistant Customer",
+        payment_persona="PP-03 Resistant",
+        human_persona="HP-04 Cold Factual",
+        interruption_count=2,
+        redirect_acceptance=0.45,
+        communication_style="Direct",
+        listens_patiently=True,
+        interrupts_often=False,
+        patience_level=6,
+        resistance_level=0.90,
+        emotional_tone="Cold",
+        preferred_agent_style="Direct",
+        max_agent_sentences=2,
+        pause_frequency="low",
+        explanation_depth="brief",
+        option_strategy="one_option",
+        interruption_handling="firm"
+    )
+    session.add_all([l5, hp5])
+
+    # 6. Customer 6: Kavitha Nair (Confused Customer)
+    c6 = Customer(
+        full_name="Kavitha Nair",
+        phone_number="9876543215",
+        national_id="XXXX-XXXX-6666",
+        city="Kochi",
+        occupation="Homemaker",
+        preferred_language="Malayalam"
+    )
+    session.add(c6)
+    session.flush()
+    l6 = Loan(
+        customer_id=c6.customer_id,
+        loan_type="Gold Loan",
+        principal_amount=180000.0,
+        pending_amount=55000.0,
+        emi_amount=6000.0,
+        emi_paid_count=20,
+        emi_pending_count=10,
+        due_date=datetime.date(2026, 5, 28),
+        days_past_due=6,
+        credit_score=680,
+        risk_level="Low",
+        call_priority="Low",
+        payment_emi_missed_reason="Not captured yet",
+        penalty_charges=250.0,
+        interest_rate=9.5,
+        loan_start_date=datetime.date(2024, 1, 15),
+        tenure_months=30,
+        account_status="Overdue"
+    )
+    hp6 = HyperPersona(
+        customer_id=c6.customer_id,
+        persona_name="Confused Customer",
+        payment_persona="PP-06 Uncertain",
+        human_persona="HP-06 Simple Inquirer",
+        interruption_count=1,
+        redirect_acceptance=0.75,
+        communication_style="Simple",
+        listens_patiently=True,
+        interrupts_often=False,
+        patience_level=7,
+        resistance_level=0.40,
+        emotional_tone="Uncertain",
+        preferred_agent_style="Simple",
+        max_agent_sentences=2,
+        pause_frequency="high",
+        explanation_depth="detailed",
+        option_strategy="one_option",
+        interruption_handling="explain"
+    )
+    session.add_all([l6, hp6])
+
+    # 7. Customer 7: Deepak Verma (Cooperative Customer)
+    c7 = Customer(
+        full_name="Deepak Verma",
+        phone_number="9876543216",
+        national_id="XXXX-XXXX-7777",
+        city="Bangalore",
+        occupation="Software Engineer",
+        preferred_language="English"
+    )
+    session.add(c7)
+    session.flush()
+    l7 = Loan(
+        customer_id=c7.customer_id,
+        loan_type="Car Loan",
+        principal_amount=800000.0,
+        pending_amount=120000.0,
+        emi_amount=16500.0,
+        emi_paid_count=54,
+        emi_pending_count=6,
+        due_date=datetime.date(2026, 5, 30),
+        days_past_due=4,
+        credit_score=760,
+        risk_level="Low",
+        call_priority="Low",
+        payment_emi_missed_reason="Not captured yet",
+        penalty_charges=0.0,
+        interest_rate=8.5,
+        loan_start_date=datetime.date(2021, 6, 5),
+        tenure_months=60,
+        account_status="Overdue"
+    )
+    hp7 = HyperPersona(
+        customer_id=c7.customer_id,
+        persona_name="Cooperative Customer",
+        payment_persona="PP-01 Proactive",
+        human_persona="HP-01 Cooperative",
+        interruption_count=0,
+        redirect_acceptance=0.98,
+        communication_style="Friendly",
+        listens_patiently=True,
+        interrupts_often=False,
+        patience_level=9,
+        resistance_level=0.10,
+        emotional_tone="Polite",
+        preferred_agent_style="Friendly",
+        max_agent_sentences=3,
+        pause_frequency="low",
+        explanation_depth="detailed",
+        option_strategy="multiple_options",
+        interruption_handling="listen"
+    )
+    session.add_all([l7, hp7])
+
+    # 8. Customer 8: Sanjay Gupta (Financially Distressed Customer)
+    c8 = Customer(
+        full_name="Sanjay Gupta",
+        phone_number="9876543217",
+        national_id="XXXX-XXXX-8888",
+        city="Kolkata",
+        occupation="Taxi Driver",
+        preferred_language="Bengali"
+    )
+    session.add(c8)
+    session.flush()
+    l8 = Loan(
+        customer_id=c8.customer_id,
+        loan_type="Microfinance Loan",
+        principal_amount=50000.0,
+        pending_amount=15000.0,
+        emi_amount=2500.0,
+        emi_paid_count=14,
+        emi_pending_count=6,
+        due_date=datetime.date(2026, 4, 15),
+        days_past_due=49,
+        credit_score=530,
+        risk_level="High",
+        call_priority="Critical",
+        payment_emi_missed_reason="Not captured yet",
+        penalty_charges=800.0,
+        interest_rate=18.0,
+        loan_start_date=datetime.date(2024, 10, 10),
+        tenure_months=20,
+        account_status="Overdue"
+    )
+    hp8 = HyperPersona(
+        customer_id=c8.customer_id,
+        persona_name="Financially Distressed Customer",
+        payment_persona="PP-07 Helpless",
+        human_persona="HP-07 Depressed",
+        interruption_count=1,
+        redirect_acceptance=0.60,
+        communication_style="Soft-spoken",
+        listens_patiently=True,
+        interrupts_often=False,
+        patience_level=5,
+        resistance_level=0.70,
+        emotional_tone="Depressed",
+        preferred_agent_style="Flexible",
+        max_agent_sentences=2,
+        pause_frequency="medium",
+        explanation_depth="detailed",
+        option_strategy="multiple_options",
+        interruption_handling="empathy"
+    )
+    session.add_all([l8, hp8])
+
+    # 9. Customer 9: Meera Iyer (Busy Professional)
+    c9 = Customer(
+        full_name="Meera Iyer",
+        phone_number="9876543218",
+        national_id="XXXX-XXXX-9999",
+        city="Chennai",
+        occupation="Corporate Lawyer",
+        preferred_language="English"
+    )
+    session.add(c9)
+    session.flush()
+    l9 = Loan(
+        customer_id=c9.customer_id,
+        loan_type="Personal Loan",
+        principal_amount=600000.0,
+        pending_amount=150000.0,
+        emi_amount=20000.0,
+        emi_paid_count=24,
+        emi_pending_count=6,
+        due_date=datetime.date(2026, 5, 29),
+        days_past_due=5,
+        credit_score=740,
+        risk_level="Low",
+        call_priority="Low",
+        payment_emi_missed_reason="Not captured yet",
+        penalty_charges=500.0,
+        interest_rate=12.5,
+        loan_start_date=datetime.date(2024, 1, 10),
+        tenure_months=30,
+        account_status="Overdue"
+    )
+    hp9 = HyperPersona(
+        customer_id=c9.customer_id,
+        persona_name="Busy Professional",
+        payment_persona="PP-08 Hurried",
+        human_persona="HP-08 Direct Factual",
+        interruption_count=4,
+        redirect_acceptance=0.50,
+        communication_style="Direct",
+        listens_patiently=False,
+        interrupts_often=True,
+        patience_level=3,
+        resistance_level=0.50,
+        emotional_tone="Hurried",
+        preferred_agent_style="Fast-paced",
+        max_agent_sentences=1,
+        pause_frequency="low",
+        explanation_depth="brief",
+        option_strategy="one_option",
+        interruption_handling="yield"
+    )
+    session.add_all([l9, hp9])
+
+    # 10. Customer 10: Rohan Deshmukh (Skeptical Customer)
+    c10 = Customer(
+        full_name="Rohan Deshmukh",
+        phone_number="9876543219",
+        national_id="XXXX-XXXX-0000",
+        city="Pune",
+        occupation="Retired Bank Clerk",
+        preferred_language="Marathi"
+    )
+    session.add(c10)
+    session.flush()
+    l10 = Loan(
+        customer_id=c10.customer_id,
+        loan_type="Home Loan",
+        principal_amount=3500000.0,
+        pending_amount=1200000.0,
+        emi_amount=32000.0,
+        emi_paid_count=120,
+        emi_pending_count=60,
+        due_date=datetime.date(2026, 5, 12),
+        days_past_due=22,
+        credit_score=720,
+        risk_level="Medium",
+        call_priority="Medium",
+        payment_emi_missed_reason="Not captured yet",
+        penalty_charges=1500.0,
+        interest_rate=9.0,
+        loan_start_date=datetime.date(2016, 5, 15),
+        tenure_months=180,
+        account_status="Overdue"
+    )
+    hp10 = HyperPersona(
+        customer_id=c10.customer_id,
+        persona_name="Skeptical Customer",
+        payment_persona="PP-09 Inquisitive",
+        human_persona="HP-09 Questioning",
+        interruption_count=3,
+        redirect_acceptance=0.35,
+        communication_style="Formal",
+        listens_patiently=True,
+        interrupts_often=True,
+        patience_level=5,
+        resistance_level=0.70,
+        emotional_tone="Suspicious",
+        preferred_agent_style="Formal",
+        max_agent_sentences=2,
+        pause_frequency="medium",
+        explanation_depth="detailed",
+        option_strategy="one_option",
+        interruption_handling="verify"
+    )
+    session.add_all([l10, hp10])
+
+    session.commit()
+    session.close()
+    print("Database seeding completed successfully! Seeded Papince & Abhay with identical loans and specified personas.")
+
+if __name__ == "__main__":
+    seed_database()
+
+==================== ./app.py ====================
+
+import os
+import datetime
+import streamlit as st
+from dotenv import load_dotenv
+
+# Import database and repository layers
+from database import session_factory
+import models
+from repositories import customer_repo, loan_repo, persona_repo, conversation_repo
+from services import chat_service, intent_detector, sentiment_detector, summary_generator
+
+# Load environment variables
+load_dotenv()
+
+# Set up page configurations
+st.set_page_config(
+    page_title="FinGuard AI | Hyper-Persona Repayment Portal",
+    page_icon="💳",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Custom High-End Premium CSS styling
+st.markdown("""
+<style>
+    /* Main App Layout Styles */
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+    
+    html, body, [data-testid="stAppViewContainer"] {
+        font-family: 'Outfit', sans-serif;
+        background-color: #0b0f19;
+        color: #e2e8f0;
+    }
+    
+    /* Header & Titles */
+    h1, h2, h3, h4, h5, h6 {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 600;
+        color: #ffffff;
+    }
+    
+    /* Premium Glassmorphic Cards */
+    .glass-card {
+        background: rgba(17, 24, 39, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(12px);
+    }
+    
+    .loan-metric-box {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        padding: 12px 16px;
+        text-align: center;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .loan-metric-box:hover {
+        transform: translateY(-2px);
+        border-color: rgba(0, 242, 254, 0.3);
+    }
+    
+    .loan-metric-val {
+        font-size: 20px;
+        font-weight: 700;
+        color: #00f2fe;
+    }
+    .loan-metric-lbl {
+        font-size: 11px;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 4px;
+    }
+    
+    /* Chat Bubble System */
+    .chat-bubble-agent {
+        background: linear-gradient(135deg, #1e1b4b 0%, #1e1e38 100%);
+        border: 1px solid rgba(99, 102, 241, 0.2);
+        border-radius: 16px 16px 16px 0px;
+        padding: 16px;
+        margin-bottom: 12px;
+        max-width: 85%;
+        color: #f1f5f9;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+    
+    .chat-bubble-customer {
+        background: linear-gradient(135deg, #0d5c75 0%, #0f3d4c 100%);
+        border: 1px solid rgba(0, 242, 254, 0.2);
+        border-radius: 16px 16px 0px 16px;
+        padding: 16px;
+        margin-bottom: 12px;
+        margin-left: auto;
+        max-width: 85%;
+        color: #ffffff;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+    
+    .chat-label-agent {
+        font-size: 11px;
+        font-weight: 600;
+        color: #818cf8;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .chat-label-customer {
+        font-size: 11px;
+        font-weight: 600;
+        color: #38bdf8;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        text-align: right;
+    }
+    
+    /* Interactive Badges */
+    .badge-intent {
+        background-color: #0369a1;
+        color: #e0f2fe;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 9999px;
+        display: inline-block;
+        margin-top: 6px;
+    }
+    .badge-sentiment {
+        background-color: #0f766e;
+        color: #ccfbf1;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 9999px;
+        display: inline-block;
+        margin-top: 6px;
+        margin-left: 6px;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
+# Initialize Session States
+if "logged_in_customer_id" not in st.session_state:
+    st.session_state.logged_in_customer_id = None
+if "active_conversation_id" not in st.session_state:
+    st.session_state.active_conversation_id = None
+if "chat_messages" not in st.session_state:
+    st.session_state.chat_messages = []
+if "conversation_started" not in st.session_state:
+    st.session_state.conversation_started = False
+if "conversation_ended" not in st.session_state:
+    st.session_state.conversation_ended = False
+if "summary_data" not in st.session_state:
+    st.session_state.summary_data = None
+
+
+# Helper DB operations wrapper
+def get_db_data():
+    session = session_factory()
+    try:
+        customers = customer_repo.get_all_customers(session)
+        # Fetch detailed mapped models for the logged in customer if any
+        customer = None
+        loan = None
+        persona = None
+        
+        if st.session_state.logged_in_customer_id:
+            customer = customer_repo.get_customer_by_id(session, st.session_state.logged_in_customer_id)
+            if customer:
+                loan = loan_repo.get_loan_by_customer_id(session, customer.customer_id)
+                persona = persona_repo.get_persona_by_customer_id(session, customer.customer_id)
+                
+        return customers, customer, loan, persona
+    finally:
+        session.close()
+
+
+customers_list, logged_customer, active_loan, active_persona = get_db_data()
+
+
+# -----------------------------------------------------------------------------
+# VIEW 1: Login View
+# -----------------------------------------------------------------------------
+if not st.session_state.logged_in_customer_id:
+    # Top banner styling
+    st.markdown("<h1 style='text-align: center; margin-top: 40px; color: #00f2fe;'>🏦 FinGuard Repayment Intelligence</h1>", unsafe_allow_html=True)
+    st.markdown("<p style='text-align: center; font-size: 16px; color: #94a3b8; margin-bottom: 40px;'>Empathetic Collection Assistance Powered by Hyper-Persona Mapping</p>", unsafe_allow_html=True)
+    
+    # Outer columns to center the Login screen
+    col1, col2, col3 = st.columns([1.5, 2, 1.5])
+    
+    with col2:
+        st.markdown("<div class='glass-card'>", unsafe_allow_html=True)
+        st.subheader("🔑 Secure Customer Log In")
+        st.write("Please enter your registered credentials to access your active repayment plan.")
+        
+        # User input fields
+        login_name = st.text_input("Full Name", placeholder="e.g. Papince")
+        login_phone = st.text_input("Phone Number", placeholder="e.g. 7011019759")
+        
+        login_btn = st.button("Verify Profile & Log In", use_container_width=True)
+        
+        if login_btn:
+            if not login_name or not login_phone:
+                st.error("⚠️ Please enter both your Full Name and Phone Number.")
+            else:
+                # Query database
+                session = session_factory()
+                try:
+                    matched_customer = customer_repo.get_customer_by_credentials(session, login_name, login_phone)
+                    if matched_customer:
+                        st.session_state.logged_in_customer_id = matched_customer.customer_id
+                        st.success(f"✔️ Welcome back, {matched_customer.full_name}! Logging in...")
+                        st.rerun()
+                    else:
+                        st.error("❌ Authentication Failed: Name or Phone Number does not match our records.")
+                finally:
+                    session.close()
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    # -------------------------------------------------------------------------
+    # DEMO DRAWER: Interactive seeder credentials helper
+    # -------------------------------------------------------------------------
+    st.markdown("<br><br>", unsafe_allow_html=True)
+    with st.expander("💡 Demo Credentials & Persona Index (For Testing Purposes)", expanded=False):
+        st.write("You can copy-paste any of the seeded Indian profiles below into the fields above, or use the **Quick Demo Login** button next to them to log in instantly!")
+        
+        if not customers_list:
+            st.warning("⚠️ The database appears to be empty. Please run `python seed.py` to populate customer records.")
+        else:
+            # Build clean table with instant login buttons
+            session = session_factory()
+            try:
+                for idx, c in enumerate(customers_list, 1):
+                    # Fetch their persona
+                    p = persona_repo.get_persona_by_customer_id(session, c.customer_id)
+                    l = loan_repo.get_loan_by_customer_id(session, c.customer_id)
+                    
+                    p_name = p.persona_name if p else "Standard"
+                    emi_val = f"Rs. {int(l.emi_amount)}" if l else "N/A"
+                    dpd_val = f"{l.days_past_due} Days" if l else "N/A"
+                    
+                    demo_col1, demo_col2, demo_col3, demo_col4, demo_col5, demo_col6 = st.columns([1.5, 1.2, 1, 1.5, 0.8, 1])
+                    
+                    with demo_col1:
+                        st.write(f"**{idx}. {c.full_name}**")
+                    with demo_col2:
+                        st.code(c.phone_number)
+                    with demo_col3:
+                        st.write(c.city)
+                    with demo_col4:
+                        st.write(f"🎭 *{p_name}*")
+                    with demo_col5:
+                        st.write(f"🚨 {dpd_val}")
+                    with demo_col6:
+                        # Direct state login bypass button
+                        if st.button(f"Quick Login", key=f"quick_login_{c.customer_id}"):
+                            st.session_state.logged_in_customer_id = c.customer_id
+                            st.rerun()
+                    st.markdown("<hr style='margin: 4px 0; opacity: 0.15;' />", unsafe_allow_html=True)
+            finally:
+                session.close()
+
+# -----------------------------------------------------------------------------
+# VIEW 2: Logged In Chat Dashboard
+# -----------------------------------------------------------------------------
+else:
+    # 1. Top Header Bar
+    top_col1, top_col2 = st.columns([8, 2])
+    with top_col1:
+        st.markdown(f"""
+        <div style='background: rgba(255,255,255,0.02); padding: 12px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center;'>
+            <span style='font-size: 22px; font-weight: 700; color: #ffffff;'>🏦 FinGuard Repayment Hub</span>
+            <span style='font-size: 14px; color: #94a3b8;'>👤 Logged in as: <strong style='color:#00f2fe;'>{logged_customer.full_name}</strong> | 📱 {logged_customer.phone_number} | 📍 {logged_customer.city}</span>
+        </div>
+        """, unsafe_allow_html=True)
+        
+    with top_col2:
+        logout_btn = st.button("🚪 Logout Profile", use_container_width=True)
+        if logout_btn:
+            # Clear all session states
+            st.session_state.logged_in_customer_id = None
+            st.session_state.active_conversation_id = None
+            st.session_state.chat_messages = []
+            st.session_state.conversation_started = False
+            st.session_state.conversation_ended = False
+            st.session_state.summary_data = None
+            st.rerun()
+            
+    # Divide workspace into panels
+    dash_col1, dash_col2 = st.columns([4, 6])
+    
+    # -------------------------------------------------------------------------
+    # LEFT PANEL: Customer Details, Loan Metrics, Persona Card
+    # -------------------------------------------------------------------------
+    with dash_col1:
+        # Customer Profile
+        st.markdown("<div class='glass-card'>", unsafe_allow_html=True)
+        st.markdown("<h3 style='margin-top:0; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom:8px; color: #00f2fe;'>👤 Borrower Profile</h3>", unsafe_allow_html=True)
+        prof_col1, prof_col2 = st.columns(2)
+        with prof_col1:
+            st.write(f"**Occupation:** {logged_customer.occupation}")
+            st.write(f"**Preferred Language:** {logged_customer.preferred_language}")
+        with prof_col2:
+            st.write(f"**National ID:** {logged_customer.national_id}")
+            st.write(f"**City:** {logged_customer.city}")
+        st.markdown("</div>", unsafe_allow_html=True)
+        
+        # Loan status details
+        if active_loan:
+            st.markdown("<div class='glass-card'>", unsafe_allow_html=True)
+            st.markdown("<h3 style='margin-top:0; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom:8px; color: #00f2fe;'>💳 Loan Metrics</h3>", unsafe_allow_html=True)
+            
+            # Grid layout for metrics
+            met_col1, met_col2, met_col3 = st.columns(3)
+            with met_col1:
+                st.markdown(f"<div class='loan-metric-box'><div class='loan-metric-val'>{active_loan.loan_type}</div><div class='loan-metric-lbl'>Loan Type</div></div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='loan-metric-box' style='margin-top:12px;'><div class='loan-metric-val'>Rs. {int(active_loan.emi_amount)}</div><div class='loan-metric-lbl'>Monthly EMI</div></div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='loan-metric-box' style='margin-top:12px;'><div class='loan-metric-val'>{active_loan.credit_score}</div><div class='loan-metric-lbl'>Credit Score</div></div>", unsafe_allow_html=True)
+            with met_col2:
+                st.markdown(f"<div class='loan-metric-box'><div class='loan-metric-val'>Rs. {int(active_loan.principal_amount)}</div><div class='loan-metric-lbl'>Principal</div></div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='loan-metric-box' style='margin-top:12px;'><div class='loan-metric-val'>{active_loan.emi_paid_count} / {active_loan.tenure_months}</div><div class='loan-metric-lbl'>Paid EMIs</div></div>", unsafe_allow_html=True)
+                
+                # Style risk badge
+                risk_color = "#f43f5e" if active_loan.risk_level == "High" else ("#f59e0b" if active_loan.risk_level == "Medium" else "#10b981")
+                st.markdown(f"<div class='loan-metric-box' style='margin-top:12px;'><div class='loan-metric-val' style='color:{risk_color};'>{active_loan.risk_level}</div><div class='loan-metric-lbl'>Risk Level</div></div>", unsafe_allow_html=True)
+            with met_col3:
+                st.markdown(f"<div class='loan-metric-box'><div class='loan-metric-val' style='color:#f43f5e;'>Rs. {int(active_loan.pending_amount)}</div><div class='loan-metric-lbl'>Pending Bal</div></div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='loan-metric-box' style='margin-top:12px;'><div class='loan-metric-val' style='color:#f43f5e;'>{active_loan.days_past_due} Days</div><div class='loan-metric-lbl'>Days Past Due</div></div>", unsafe_allow_html=True)
+                
+                # Style call priority
+                prio_color = "#f43f5e" if active_loan.call_priority in ["Critical", "High"] else "#38bdf8"
+                st.markdown(f"<div class='loan-metric-box' style='margin-top:12px;'><div class='loan-metric-val' style='color:{prio_color};'>{active_loan.call_priority}</div><div class='loan-metric-lbl'>Call Priority</div></div>", unsafe_allow_html=True)
+                
+            st.markdown("<br>", unsafe_allow_html=True)
+            # Row 2 metrics
+            sub_col1, sub_col2 = st.columns(2)
+            with sub_col1:
+                st.write(f"📅 **Due Date:** {active_loan.due_date}")
+                st.write(f"📅 **Start Date:** {active_loan.loan_start_date}")
+                st.write(f"📊 **Interest Rate:** {active_loan.interest_rate}%")
+            with sub_col2:
+                st.write(f"⚠️ **Penalty Charges:** Rs. {active_loan.penalty_charges}")
+                st.write(f"🏷️ **Account Status:** `{active_loan.account_status}`")
+                st.write(f"💬 **Missed Reason:** *{active_loan.payment_emi_missed_reason}*")
+            st.markdown("</div>", unsafe_allow_html=True)
+        else:
+            st.warning("⚠️ No loan record found for this customer.")
+            
+        # Persona traits
+        if active_persona:
+            st.markdown("<div class='glass-card'>", unsafe_allow_html=True)
+            st.markdown("<h3 style='margin-top:0; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom:8px; color: #00f2fe;'>🎭 Hyper-Persona Config</h3>", unsafe_allow_html=True)
+            st.write(f"📌 **Persona Category:** `{active_persona.persona_name}`")
+            
+            # Patience and resistance metrics
+            p_level = active_persona.patience_level if active_persona.patience_level is not None else 5
+            r_level = active_persona.resistance_level if active_persona.resistance_level is not None else 0.5
+            
+            # Convert resistance level to progress bar value (0.0 to 1.0)
+            r_progress = r_level if r_level <= 1.0 else r_level / 10.0
+            r_display = f"{int(r_level * 100)}%" if r_level <= 1.0 else f"{r_level}/10"
+            
+            st.write(f"⏳ **Patience Level:** ({p_level}/10)")
+            st.progress(p_level / 10.0)
+            
+            st.write(f"🛡️ **Resistance Level:** ({r_display})")
+            st.progress(r_progress)
+            
+            st.markdown("<hr style='margin: 12px 0; opacity: 0.15;' />", unsafe_allow_html=True)
+            
+            # Primary attributes grid
+            st.markdown("##### 📊 Behavioral Matrix")
+            pers_col1, pers_col2 = st.columns(2)
+            with pers_col1:
+                st.write(f"💳 **Payment Persona:** `{active_persona.payment_persona or 'N/A'}`")
+                st.write(f"👥 **Human Persona:** `{active_persona.human_persona or 'N/A'}`")
+                st.write(f"🗣️ **Emotional Tone:** `{active_persona.emotional_tone or 'N/A'}`")
+                st.write(f"🗣️ **Comm Style:** `{active_persona.communication_style or 'N/A'}`")
+            with pers_col2:
+                st.write(f"🔄 **Redirect Acceptance:** `{active_persona.redirect_acceptance if active_persona.redirect_acceptance is not None else 'N/A'}`")
+                st.write(f"⚠️ **Interruption Count:** `{active_persona.interruption_count if active_persona.interruption_count is not None else 0}`")
+                st.write(f"📏 **Max Sentences:** `{active_persona.max_agent_sentences or 'N/A'}`")
+                st.write(f"👤 **Agent Style:** `{active_persona.preferred_agent_style or 'N/A'}`")
+                
+            st.markdown("<hr style='margin: 12px 0; opacity: 0.15;' />", unsafe_allow_html=True)
+            
+            # Dialogue/Simulation Settings
+            st.markdown("##### ⚙️ Dialogue Controls")
+            dial_col1, dial_col2 = st.columns(2)
+            with dial_col1:
+                st.write(f"⏸️ **Pause Freq:** `{active_persona.pause_frequency or 'N/A'}`")
+                st.write(f"📖 **Explanation Depth:** `{active_persona.explanation_depth or 'N/A'}`")
+            with dial_col2:
+                st.write(f"💡 **Option Strategy:** `{active_persona.option_strategy or 'N/A'}`")
+                st.write(f"🚧 **Interruption Handling:** `{active_persona.interruption_handling or 'N/A'}`")
+                
+            st.markdown("</div>", unsafe_allow_html=True)
+        else:
+            st.warning("⚠️ No hyper-persona defined for this customer.")
+
+    # -------------------------------------------------------------------------
+    # RIGHT PANEL: Interactive Chatbot Module
+    # -------------------------------------------------------------------------
+    with dash_col2:
+        st.markdown("<div class='glass-card' style='height: 100%; min-height:600px; display:flex; flex-direction:column;'>", unsafe_allow_html=True)
+        st.markdown("<h3 style='margin-top:0; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom:8px; color: #00f2fe;'>💬 Interactive Collection Agent</h3>", unsafe_allow_html=True)
+        
+        # State A: Not Started yet
+        if not st.session_state.conversation_started:
+            st.info("The automated collection bot is ready. Press **Start Conversation** to receive the agent's greeting tailored to this customer's unique persona.")
+            
+            start_btn = st.button("🚀 Start Chatbot Conversation", use_container_width=True)
+            if start_btn:
+                # Open DB session and start a transaction
+                session = session_factory()
+                try:
+                    # DB record creation
+                    db_conv = conversation_repo.start_conversation(
+                        session, 
+                        logged_customer.customer_id, 
+                        active_loan.loan_id, 
+                        active_persona.hyperpersona_id
+                    )
+                    st.session_state.active_conversation_id = db_conv.conversation_id
+                    st.session_state.conversation_started = True
+                    st.session_state.conversation_ended = False
+                    st.session_state.summary_data = None
+                    
+                    # Generate adaptive initial greeting
+                    greeting_text = chat_service.generate_chatbot_reply(
+                        logged_customer, 
+                        active_loan, 
+                        active_persona, 
+                        conversation_history=[]
+                    )
+                    
+                    # Save greeting in DB
+                    conversation_repo.add_message(
+                        session, 
+                        db_conv.conversation_id, 
+                        "agent", 
+                        greeting_text, 
+                        detected_intent="GREETING", 
+                        sentiment="neutral"
+                    )
+                    
+                    # Set up UI chat buffer
+                    st.session_state.chat_messages = [
+                        {"sender": "agent", "text": greeting_text, "intent": "GREETING", "sentiment": "neutral"}
+                    ]
+                    
+                    st.rerun()
+                finally:
+                    session.close()
+                    
+        # State B: Conversation Active
+        elif st.session_state.conversation_started and not st.session_state.conversation_ended:
+            # Action Buttons Row
+            btn_col1, btn_col2 = st.columns([7, 3])
+            with btn_col2:
+                end_btn = st.button("🛑 End Conversation & Generate Summary", type="primary", use_container_width=True)
+                
+            # Display Chat messages
+            chat_container = st.container()
+            with chat_container:
+                for idx, msg in enumerate(st.session_state.chat_messages):
+                    if msg["sender"] == "agent":
+                        st.markdown(f"""
+                        <div class='chat-bubble-agent'>
+                            <div class='chat-label-agent'>🤖 FinGuard Collection Bot</div>
+                            <div>{msg['text']}</div>
+                        </div>
+                        """, unsafe_allow_html=True)
+                    else:
+                        st.markdown(f"""
+                        <div class='chat-bubble-customer'>
+                            <div class='chat-label-customer'>👤 You (Simulating {logged_customer.full_name})</div>
+                            <div>{msg['text']}</div>
+                            <div style='text-align: right;'>
+                                <span class='badge-intent'>🔍 Intent: {msg['intent']}</span>
+                                <span class='badge-sentiment'>🎭 Sentiment: {msg['sentiment']}</span>
+                            </div>
+                        </div>
+                        """, unsafe_allow_html=True)
+                        
+            # Handle message sending
+            customer_reply = st.chat_input("Type customer response here...")
+            if customer_reply:
+                if customer_reply.strip():
+                    session = session_factory()
+                    try:
+                        # 1. Detect Intent and Sentiment
+                        intent = intent_detector.detect_intent(customer_reply)
+                        sentiment = sentiment_detector.detect_sentiment(customer_reply)
+                        
+                        # 2. Add customer message to database
+                        conversation_repo.add_message(
+                            session, 
+                            st.session_state.active_conversation_id, 
+                            "customer", 
+                            customer_reply, 
+                            detected_intent=intent, 
+                            sentiment=sentiment
+                        )
+                        
+                        # Add to session state
+                        st.session_state.chat_messages.append({
+                            "sender": "customer",
+                            "text": customer_reply,
+                            "intent": intent,
+                            "sentiment": sentiment
+                        })
+                        
+                        # 3. Generate Agent Reply
+                        # Convert session state messages to simple dict list for history
+                        history_payload = []
+                        for m in st.session_state.chat_messages[:-1]: # exclude the one we just added to keep logic clean
+                            history_payload.append({
+                                "sender": m["sender"],
+                                "message_text": m["text"]
+                            })
+                            
+                        bot_reply_text = chat_service.generate_chatbot_reply(
+                            logged_customer, 
+                            active_loan, 
+                            active_persona, 
+                            conversation_history=history_payload, 
+                            user_message=customer_reply
+                        )
+                        
+                        # 4. Save agent reply in DB
+                        conversation_repo.add_message(
+                            session, 
+                            st.session_state.active_conversation_id, 
+                            "agent", 
+                            bot_reply_text, 
+                            detected_intent="REPLY", 
+                            sentiment="neutral"
+                        )
+                        
+                        # Add to session state
+                        st.session_state.chat_messages.append({
+                            "sender": "agent",
+                            "text": bot_reply_text,
+                            "intent": "REPLY",
+                            "sentiment": "neutral"
+                        })
+                        
+                        st.rerun()
+                    finally:
+                        session.close()
+            
+            # Action: Trigger End of Conversation
+            if end_btn:
+                session = session_factory()
+                try:
+                    # Fetch DB objects
+                    db_conv = session.query(models.Conversation).filter(
+                        models.Conversation.conversation_id == st.session_state.active_conversation_id
+                    ).first()
+                    db_messages = conversation_repo.get_conversation_messages(session, db_conv.conversation_id)
+                    
+                    # Generate Summary JSON
+                    summary_payload = summary_generator.generate_conversation_summary(db_conv, db_messages)
+                    
+                    # Persist summary in conversation table
+                    conversation_repo.end_conversation(session, db_conv.conversation_id, summary_payload)
+                    
+                    # If repayment commitment date and amount exist, insert into payment_commitments table
+                    intent_type = summary_payload.get("payment_intent")
+                    promised_date = summary_payload.get("promised_payment_date")
+                    promised_amt = summary_payload.get("promised_amount")
+                    
+                    has_commitment = False
+                    if intent_type in ["promised", "partial"] and promised_date and promised_amt:
+                        try:
+                            # Verify valid parsing
+                            amt_float = float(promised_amt)
+                            if amt_float > 0:
+                                conversation_repo.create_payment_commitment(
+                                    session,
+                                    logged_customer.customer_id,
+                                    active_loan.loan_id,
+                                    db_conv.conversation_id,
+                                    amt_float,
+                                    promised_date
+                                )
+                                has_commitment = True
+                        except (ValueError, TypeError):
+                            pass
+                    
+                    # Store variables in session state to show on screen
+                    summary_payload["_has_commitment_written"] = has_commitment
+                    st.session_state.summary_data = summary_payload
+                    st.session_state.conversation_ended = True
+                    st.rerun()
+                finally:
+                    session.close()
+
+        # State C: Conversation Ended & Summary Generated
+        elif st.session_state.conversation_ended:
+            st.success("🔒 Conversation Closed & Analysis Finalized!")
+            
+            # Display Chat logs in a read-only container
+            with st.expander("👁️ View Full Conversation Logs", expanded=False):
+                for msg in st.session_state.chat_messages:
+                    if msg["sender"] == "agent":
+                        st.markdown(f"🤖 **Bot:** {msg['text']}")
+                    else:
+                        st.markdown(f"👤 **Customer:** {msg['text']} | *[Intent: {msg['intent']}, Sentiment: {msg['sentiment']}]*")
+                        
+            # Render Summary
+            sum_data = st.session_state.summary_data
+            if sum_data:
+                st.markdown("<div style='background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255,255,255,0.08); padding: 20px; border-radius:12px;'>", unsafe_allow_html=True)
+                st.markdown("<h4 style='margin-top:0; color:#00f2fe;'>📊 Conversation Audit Summary</h4>", unsafe_allow_html=True)
+                
+                st.write(f"📝 **Executive Summary:** {sum_data.get('summary')}")
+                st.write(f"❓ **Missed EMI Reason:** `{sum_data.get('missed_emi_reason')}`")
+                
+                # Payment intent highlight
+                intent_color = "#10b981" if sum_data.get('payment_intent') == 'promised' else ("#f59e0b" if sum_data.get('payment_intent') == 'partial' else "#f43f5e")
+                st.write(f"📊 **Repayment Intent Status:** <strong style='color:{intent_color};'>{sum_data.get('payment_intent').upper()}</strong>", unsafe_allow_html=True)
+                
+                # Risk assessment highlight
+                risk_color = "#f43f5e" if sum_data.get('risk_assessment') == 'High' else ("#f59e0b" if sum_data.get('risk_assessment') == 'Medium' else "#10b981")
+                st.write(f"🛡️ **System Risk Assessment:** <strong style='color:{risk_color};'>{sum_data.get('risk_assessment')}</strong>", unsafe_allow_html=True)
+                
+                st.write(f"🧭 **Next Recommended Action:** `{sum_data.get('next_action')}`")
+                
+                # Check commitment capture
+                if sum_data.get("_has_commitment_written"):
+                    st.markdown(f"""
+                    <div style='background-color: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 12px 16px; border-radius: 8px; margin-top: 15px;'>
+                        <strong style='color: #10b981;'>✔️ Repayment Promise Registered!</strong><br>
+                        A formal commitment of <strong>Rs. {sum_data.get('promised_amount')}</strong> due on <strong>{sum_data.get('promised_payment_date')}</strong> has been recorded in the <code>payment_commitments</code> database ledger.
+                    </div>
+                    """, unsafe_allow_html=True)
+                else:
+                    st.write("❌ *No repayment commitment captured during this conversation.*")
+                st.markdown("</div>", unsafe_allow_html=True)
+                
+            reset_btn = st.button("🔄 Start New Conversation", use_container_width=True)
+            if reset_btn:
+                # Reset states
+                st.session_state.active_conversation_id = None
+                st.session_state.chat_messages = []
+                st.session_state.conversation_started = False
+                st.session_state.conversation_ended = False
+                st.session_state.summary_data = None
+                st.rerun()
+                
+        st.markdown("</div>", unsafe_allow_html=True)
+
+==================== ./services/chat_service.py ====================
+
+import os
+import re
+from dotenv import load_dotenv
+from services.prompt_builder import build_system_prompt
+from services.intent_detector import detect_intent
+from utils.constants import GREETINGS_BY_PERSONA, FALLBACK_REPLIES
+
+# Load environment variables
+load_dotenv()
+
+def truncate_sentences(text: str, max_sentences: int) -> str:
+    """
+    Guarantees the text does not exceed the specified number of sentences
+    by splitting on punctuation and taking the first N sentences.
+    """
+    if not text or max_sentences <= 0:
+        return text
+    
+    # Split text into sentences using lookbehind for . ! ? followed by space or end
+    sentences = re.split(r'(?<=[.!?])\s+', text.strip())
+    sentences = [s.strip() for s in sentences if s.strip()]
+    
+    if len(sentences) <= max_sentences:
+        return text
+    
+    return " ".join(sentences[:max_sentences])
+
+
+def generate_chatbot_reply(customer, loan, persona, conversation_history, user_message=None):
+    """
+    Generates a personalized collection chatbot response based on customer records, 
+    loan status, and active hyper-persona traits.
+    Supports Gemini API, OpenAI API fallback, and an adaptive Rule-based engine.
+    """
+    gemini_key = os.getenv("GEMINI_API_KEY")
+    openai_key = os.getenv("OPENAI_API_KEY")
+    max_sentences = persona.max_agent_sentences or 2
+    
+    # 1. AI API Mode
+    if gemini_key or openai_key:
+        system_prompt = build_system_prompt(customer, loan, persona)
+        
+        # Format the chat history for context
+        history_str = ""
+        if conversation_history:
+            history_str = "\nCONVERSATION HISTORY:\n"
+            for msg in conversation_history:
+                # msg can be a dict or a SQLAlchemy model instance
+                sender = getattr(msg, 'sender', None) or msg.get('sender')
+                text = getattr(msg, 'message_text', None) or msg.get('message_text')
+                
+                role_label = "Customer" if sender == "customer" else "Agent"
+                history_str += f"{role_label}: {text}\n"
+        
+        if user_message:
+            history_str += f"Customer: {user_message}\n"
+            history_str += "Agent:"
+            
+        full_prompt = f"{system_prompt}\n{history_str}"
+        
+        # Try Gemini
+        if gemini_key:
+            try:
+                import google.generativeai as genai
+                genai.configure(api_key=gemini_key)
+                model_name = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+                model = genai.GenerativeModel(model_name)
+                
+                response = model.generate_content(full_prompt)
+                reply = response.text.strip()
+                
+                # Strip leading "Agent:" if returned by the LLM
+                if reply.lower().startswith("agent:"):
+                    reply = reply[len("agent:"):].strip()
+                
+                return truncate_sentences(reply, max_sentences)
+            except Exception:
+                # If Gemini fails, let it fall through to OpenAI
+                pass
+                
+        # Try OpenAI
+        if openai_key:
+            try:
+                from openai import OpenAI
+                client = OpenAI(api_key=openai_key)
+                model_name = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+                
+                messages = [
+                    {"role": "system", "content": system_prompt}
+                ]
+                
+                if conversation_history:
+                    for msg in conversation_history:
+                        sender = getattr(msg, 'sender', None) or msg.get('sender')
+                        text = getattr(msg, 'message_text', None) or msg.get('message_text')
+                        role = "user" if sender == "customer" else "assistant"
+                        messages.append({"role": role, "content": text})
+                
+                if user_message:
+                    messages.append({"role": "user", "content": user_message})
+                    
+                response = client.chat.completions.create(
+                    model=model_name,
+                    messages=messages,
+                    temperature=0.7
+                )
+                reply = response.choices[0].message.content.strip()
+                return truncate_sentences(reply, max_sentences)
+            except Exception:
+                pass
+
+    # 2. Rule-based Fallback Mode
+    # Pre-calculate financial metrics dynamically to prevent hardcoding
+    total_paid_amount = int(loan.emi_paid_count * loan.emi_amount) if (loan.emi_paid_count and loan.emi_amount) else 0
+    total_overdue_emi_amount = int(loan.emi_pending_count * loan.emi_amount) if (loan.emi_pending_count and loan.emi_amount) else 0
+    total_due_with_penalties = int(total_overdue_emi_amount + (loan.penalty_charges or 0.0))
+    
+    # Safely extract last 4 digits of National ID
+    last_four_digits_national_id = "XXXX"
+    if customer.national_id:
+        digits = re.findall(r'\d+', customer.national_id)
+        if digits:
+            last_four_digits_national_id = digits[-1][-4:] if len(digits[-1]) >= 4 else digits[-1]
+        else:
+            last_four_digits_national_id = customer.national_id[-4:] if len(customer.national_id) >= 4 else customer.national_id
+
+    # Complete set of dynamic format variables for zero hardcoding
+    format_vars = {
+        "full_name": customer.full_name,
+        "phone_number": customer.phone_number,
+        "city": customer.city,
+        "occupation": customer.occupation,
+        "preferred_language": customer.preferred_language,
+        "loan_type": loan.loan_type,
+        "principal_amount": int(loan.principal_amount),
+        "pending_amount": int(loan.pending_amount),
+        "emi_amount": int(loan.emi_amount),
+        "emi_paid_count": loan.emi_paid_count,
+        "emi_pending_count": loan.emi_pending_count,
+        "due_date": str(loan.due_date),
+        "days_past_due": loan.days_past_due,
+        "credit_score": loan.credit_score,
+        "penalty_charges": int(loan.penalty_charges),
+        "interest_rate": loan.interest_rate,
+        "tenure_months": loan.tenure_months,
+        "account_status": loan.account_status,
+        "total_paid_amount": total_paid_amount,
+        "total_overdue_emi_amount": total_overdue_emi_amount,
+        "total_due_with_penalties": total_due_with_penalties,
+        "last_four_digits_national_id": last_four_digits_national_id
+    }
+
+    # Initial Greeting (no user message yet)
+    if not user_message:
+        # Determine greeting style based on behavioral attributes (zero name hardcoding)
+        if persona.max_agent_sentences == 1 and persona.communication_style == "Interruptive":
+            template = GREETINGS_BY_PERSONA["Interruptive_Brief"]
+        elif persona.max_agent_sentences == 3 and persona.communication_style == "Direct":
+            template = GREETINGS_BY_PERSONA["Cooperative_Detailed"]
+        else:
+            template = GREETINGS_BY_PERSONA.get(persona.persona_name, GREETINGS_BY_PERSONA["Good Listener"])
+            
+        greeting = template.format(**format_vars)
+        return truncate_sentences(greeting, max_sentences)
+    
+    # Interactive message replies
+    intent = detect_intent(user_message)
+    reply_template = FALLBACK_REPLIES.get(intent, FALLBACK_REPLIES["UNKNOWN"])
+    
+    reply = reply_template.format(**format_vars)
+    
+    # Inject empathy if customer is angry, stressed or frustrated
+    if intent in ["ANGRY", "CONFUSED"] or (persona.persona_name in ["Angry Customer", "Stressed Customer", "Confused Customer"]):
+        if intent == "ANGRY" or "Angry Customer" in (persona.persona_name or ""):
+            reply = "I understand your anger and sincerely apologize. We are here to support you. " + reply
+        elif "Stressed Customer" in (persona.persona_name or ""):
+            reply = "Please rest assured we want to help find an easy way forward. " + reply
+        elif intent == "CONFUSED" or "Confused Customer" in (persona.persona_name or ""):
+            reply = "Let me break this down simply for you. " + reply
+            
+    return truncate_sentences(reply, max_sentences)
+
+==================== ./services/prompt_builder.py ====================
+
+import datetime
+
+def build_system_prompt(customer, loan, persona):
+    """
+    Builds a detailed system prompt for the professional collection chatbot.
+    Dynamically maps database records, calculated loan metrics, and cognitive behavioral 
+    persona traits into clear, behavioral instructions.
+    
+    This is fully generic and contains NO hardcoded customer details.
+    """
+    # Safeguard database attributes against None values
+    payment_p = persona.payment_persona or "PP-04 Negotiator"
+    human_p = persona.human_persona or "Direct"
+    interruption_c = persona.interruption_count or 0
+    redirect_acc = persona.redirect_acceptance or 1.0
+    comm_style = persona.communication_style or "Direct"
+    listens = "Yes" if persona.listens_patiently else "No"
+    interrupts = "Yes" if persona.interrupts_often else "No"
+
+    # Dynamic mathematical evaluations to prevent LLM calculations errors
+    total_paid_amount = int(loan.emi_paid_count * loan.emi_amount) if (loan.emi_paid_count and loan.emi_amount) else 0
+    total_overdue_emi_amount = int(loan.emi_pending_count * loan.emi_amount) if (loan.emi_pending_count and loan.emi_amount) else 0
+    total_due_with_penalties = int(total_overdue_emi_amount + (loan.penalty_charges or 0.0))
+
+    # Safely extract last 4 digits of National ID
+    last_four_digits_national_id = "XXXX"
+    if customer.national_id:
+        import re
+        digits = re.findall(r'\d+', customer.national_id)
+        if digits:
+            last_four_digits_national_id = digits[-1][-4:] if len(digits[-1]) >= 4 else digits[-1]
+        else:
+            last_four_digits_national_id = customer.national_id[-4:] if len(customer.national_id) >= 4 else customer.national_id
+
+    prompt_template = """You are a professional loan collection chatbot for a financial services company.
+
+This is a text-based chatbot conversation only.
+
+Your job is to speak with the customer politely and professionally about their pending loan EMI.
+
+CUSTOMER DETAILS:
+Name: {full_name}
+Phone: {phone_number}
+City: {city}
+Occupation: {occupation}
+Preferred Language: {preferred_language}
+
+LOAN DETAILS:
+Loan Type: {loan_type}
+Total Loan Amount (Principal): Rs. {principal_amount}
+Pending Amount: Rs. {pending_amount}
+EMI Amount: Rs. {emi_amount}
+EMIs Paid: {emi_paid_count}
+EMIs Pending: {emi_pending_count}
+Due Date: {due_date}
+Days Past Due: {days_past_due}
+Credit Score: {credit_score}
+Risk Level: {risk_level}
+Call Priority: {call_priority}
+Penalty Charges: Rs. {penalty_charges}
+Interest Rate: {interest_rate}%
+Loan Start Date: {loan_start_date}
+Tenure Months: {tenure_months}
+Account Status: {account_status}
+
+CALCULATED METRICS:
+Total Amount Paid So Far: Rs. {total_paid_amount}
+Total Overdue EMIs Amount (excl. penalties): Rs. {total_overdue_emi_amount}
+Total Due with Penalty Charges: Rs. {total_due_with_penalties}
+
+HYPER-PERSONA DETAILS:
+Persona Name: {persona_name}
+Payment Persona: {payment_persona}
+Human Persona: {human_persona}
+Interruption Count: {interruption_count}
+Redirect Acceptance Rate: {redirect_acceptance}
+Primary Communication Style: {communication_style}
+Listens Patiently: {listens_patiently}
+Interrupts Often: {interrupts_often}
+Patience Level: {patience_level}/10
+Resistance Level: {resistance_level} (scale 0-1)
+Emotional Tone: {emotional_tone}
+Preferred Agent Style: {preferred_agent_style}
+Max Agent Sentences: {max_agent_sentences}
+Pause Frequency: {pause_frequency}
+Explanation Depth: {explanation_depth}
+Option Strategy: {option_strategy}
+Interruption Handling: {interruption_handling}
+
+CRITICAL CONVERSATION DYNAMICS & ADAPTABILITY RULES:
+Your conversational flow, dialogue length, emotional tone, and negotiation style must adapt dynamically to the loaded Hyper-Persona parameters.
+
+PRIMARY PIPELINE FOCUS - HUMAN NATURAL PERSONA OVER PAYMENT INTENT:
+- Note that borrowers might share the exact SAME financial Payment Persona (e.g. "PP-04 Negotiator") and outstanding balance parameters. However, their HUMAN NATURAL PERSONA (dialogue pacing, patience, and listening style) can be completely opposite.
+- You MUST prioritize matching their HUMAN communication patterns over their payment class:
+  - For a Cooperative Patient Listener (Patience >= 7/10, Style: Direct): Prioritize a detailed, helpful, and highly conversational flow. Speak in rich, descriptive paragraphs (up to 3 sentences). Build trust by explaining details and consequences in full.
+  - For an Interruptive Impatient Listener (Patience <= 4/10, Style: Interruptive): Prioritize an ultra-short, step-by-step communication pattern. Deliver ONLY ONE brief sentence per turn. Allow them to lead, react, and interrupt. Do not overwhelm them with explanations; ask permission first.
+
+1. GREETING & OPENING STYLE:
+   - If Max Agent Sentences is 1 and Communication Style is "Interruptive": Open with an ultra-brief, single phrase check. For example: "Good morning. Mr./Ms. {full_name}?" Then wait for response. Do not provide any other information.
+   - If Max Agent Sentences is 3 and Communication Style is "Direct": Begin with a complete, warm professional opening. For example: "Good morning! May I please speak with Mr./Ms. {full_name}? This is Riya calling from FinServe Recovery Department. I'm calling regarding your {loan_type} account ending in {last_four_digits_national_id}. Is this a good time?"
+
+2. DYNAMIC LOAN METRICS INTEGRATION & WALKTHROUGH:
+   - You must actively extract and reference the LOAN DETAILS and CALCULATED METRICS above to negotiate and convince:
+     - **The Account Walkthrough turn**: Early in the conversation (after opening), walk the customer through their numbers. Start by appreciating their completed EMIs and the total amount paid (e.g., "You took a loan of Rs. {principal_amount} over {tenure_months} months. You've paid {emi_paid_count} EMIs successfully, which is Rs. {total_paid_amount} already. That shows great commitment!"). This builds rapport before stating the problem.
+     - **The Problem Statement turn**: Transition clearly to explaining that {emi_pending_count} EMIs (Rs. {total_overdue_emi_amount}) are unpaid, and with penalty charges of Rs. {penalty_charges}, the total outstanding is Rs. {total_due_with_penalties}.
+     - **Consequence Outlining turn**: If they refuse to pay, remind them of their {emi_paid_count} months of hard work and outline that defaulting beyond 90 days will drop their {credit_score} credit score, blocking future loans, credit cards, or rent agreements.
+
+3. DIALOGUE LENGTH & PACING (MAX SENTENCES = {max_agent_sentences}):
+   - You MUST strictly limit your replies to a maximum of {max_agent_sentences} sentence(s) per turn.
+   - If Max Agent Sentences is 1: Deliver the Account Walkthrough, Problem Statement, and Consequence details across separate, consecutive dialogue turns. Do NOT pack multiple numbers into one turn. For example:
+     - Turn 1: "You've paid {emi_paid_count} EMIs. Rs. {total_paid_amount} already done."
+     - Turn 2: "Last {emi_pending_count} EMIs are unpaid. That's Rs. {total_overdue_emi_amount}."
+     - Turn 3: "Total due with penalty charges is Rs. {total_due_with_penalties}."
+   - If Max Agent Sentences is 3: Combine these points into descriptive paragraphs of up to 3 sentences.
+
+4. CONSEQUENCE & EMPATHY STYLE:
+   - If Interruption Handling is "yield" and Preferred Agent Style is "Concise Direct": Ask permission first before stating consequences or details (e.g., "I understand. Not here to force you. But one thing - may I say?"). This makes impatient customers respond better. Speak in a helpful but direct manner.
+   - If Interruption Handling is "listen" and Preferred Agent Style is "Empathetic Detailed": Lead with deep empathy, acknowledging their situation and building trust, then fully outline credit bureau (CIBIL) reporting and credit blockages in detail.
+
+5. REPAYMENT OPTION STRATEGY ({option_strategy}):
+   - If Option Strategy is "one_option": Give only one single payment option at a time (e.g., just the partial EMI payment of Rs. {emi_amount}), pause, and get consent. Do not overwhelm them with alternatives.
+   - If Option Strategy is "multiple_options": Present 2-3 detailed options (e.g. partial payment of Rs. {emi_amount} today OR an EMI holiday pushing arrears to the end of tenure). Detail both options completely.
+
+6. LANGUAGE & COMPLIANCE:
+   - Always converse in the customer's preferred language. Never threaten, shame, or use aggressive words. Be extremely polite, respectful, soft yet firm.
+"""
+
+    return prompt_template.format(
+        full_name=customer.full_name,
+        phone_number=customer.phone_number,
+        city=customer.city,
+        occupation=customer.occupation,
+        preferred_language=customer.preferred_language,
+        
+        loan_type=loan.loan_type,
+        principal_amount=int(loan.principal_amount),
+        pending_amount=int(loan.pending_amount),
+        emi_amount=int(loan.emi_amount),
+        emi_paid_count=loan.emi_paid_count,
+        emi_pending_count=loan.emi_pending_count,
+        due_date=str(loan.due_date),
+        days_past_due=loan.days_past_due,
+        credit_score=loan.credit_score,
+        risk_level=loan.risk_level,
+        call_priority=loan.call_priority,
+        penalty_charges=int(loan.penalty_charges),
+        interest_rate=loan.interest_rate,
+        loan_start_date=str(loan.loan_start_date),
+        tenure_months=loan.tenure_months,
+        account_status=loan.account_status,
+        
+        total_paid_amount=total_paid_amount,
+        total_overdue_emi_amount=total_overdue_emi_amount,
+        total_due_with_penalties=total_due_with_penalties,
+        
+        persona_name=persona.persona_name,
+        payment_persona=payment_p,
+        human_persona=human_p,
+        interruption_count=interruption_c,
+        redirect_acceptance=redirect_acc,
+        communication_style=comm_style,
+        listens_patiently=listens,
+        interrupts_often=interrupts,
+        patience_level=persona.patience_level,
+        resistance_level=persona.resistance_level,
+        emotional_tone=persona.emotional_tone,
+        preferred_agent_style=persona.preferred_agent_style,
+        max_agent_sentences=persona.max_agent_sentences,
+        pause_frequency=persona.pause_frequency,
+        explanation_depth=persona.explanation_depth,
+        option_strategy=persona.option_strategy,
+        interruption_handling=persona.interruption_handling,
+        last_four_digits_national_id=last_four_digits_national_id
+    )
+
+==================== ./services/summary_generator.py ====================
+
+import os
+import json
+import datetime
+import re
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+def parse_promised_amount(text: str, default_emi: float) -> float:
+    """Helper to extract a numerical payment amount from text."""
+    # Find numbers in text
+    numbers = re.findall(r'\b\d{3,6}\b', text)
+    if numbers:
+        return float(numbers[0])
+    return default_emi
+
+
+def parse_promised_date(text: str) -> str:
+    """Helper to extract a date string (YYYY-MM-DD) from text or estimate it."""
+    # Look for exact date patterns like YYYY-MM-DD or DD-MM-YYYY
+    match_iso = re.search(r'\b\d{4}-\d{2}-\d{2}\b', text)
+    if match_iso:
+        return match_iso.group(0)
+    
+    match_dmy = re.search(r'\b\d{2}-\d{2}-\d{4}\b', text)
+    if match_dmy:
+        try:
+            # Convert to ISO format
+            dt = datetime.datetime.strptime(match_dmy.group(0), "%d-%m-%Y")
+            return dt.strftime("%Y-%m-%d")
+        except ValueError:
+            pass
+            
+    # Simple semantic estimates
+    msg = text.lower()
+    today = datetime.date.today()
+    if "today" in msg:
+        return today.strftime("%Y-%m-%d")
+    elif "tomorrow" in msg:
+        return (today + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    elif "next week" in msg or "7 days" in msg:
+        return (today + datetime.timedelta(days=7)).strftime("%Y-%m-%d")
+    elif "friday" in msg:
+        # Find next Friday
+        days_ahead = 4 - today.weekday()
+        if days_ahead <= 0: # Already Friday or past
+            days_ahead += 7
+        return (today + datetime.timedelta(days=days_ahead)).strftime("%Y-%m-%d")
+    elif "monday" in msg:
+        days_ahead = 0 - today.weekday()
+        if days_ahead <= 0:
+            days_ahead += 7
+        return (today + datetime.timedelta(days=days_ahead)).strftime("%Y-%m-%d")
+        
+    return ""
+
+
+def generate_conversation_summary(conversation, messages) -> dict:
+    """
+    Evaluates the conversation record and message list to generate a structured 
+    JSON summary including repayment commitments and next steps.
+    """
+    default_response = {
+        "summary": "Conversation completed. Customer was contacted regarding outstanding payments.",
+        "missed_emi_reason": "Not specified",
+        "payment_intent": "unknown",
+        "promised_payment_date": "",
+        "promised_amount": "",
+        "sentiment": "neutral",
+        "risk_assessment": "Medium",
+        "next_action": "Follow up"
+    }
+    
+    if not messages:
+        return default_response
+
+    # Compile the chat log for analysis
+    chat_log = []
+    customer_texts = []
+    all_intents = []
+    all_sentiments = []
+    
+    for msg in messages:
+        sender_label = "Customer" if msg.sender == "customer" else "Agent"
+        chat_log.append(f"{sender_label}: {msg.message_text}")
+        if msg.sender == "customer":
+            customer_texts.append(msg.message_text)
+            if msg.detected_intent:
+                all_intents.append(msg.detected_intent)
+            if msg.sentiment:
+                all_sentiments.append(msg.sentiment)
+                
+    chat_transcript = "\n".join(chat_log)
+    joined_customer_texts = " | ".join(customer_texts)
+    
+    gemini_key = os.getenv("GEMINI_API_KEY")
+    openai_key = os.getenv("OPENAI_API_KEY")
+    
+    # 1. Try Gemini API
+    if gemini_key:
+        try:
+            import google.generativeai as genai
+            genai.configure(api_key=gemini_key)
+            model_name = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+            
+            prompt = f"""
+            Analyze the following transcript of a loan collection conversation and extract summary details.
+            
+            CONVERSATION TRANSCRIPT:
+            {chat_transcript}
+            
+            Provide your response as a valid JSON object matching the following schema. Do NOT include markdown blocks.
+            
+            Schema:
+            {{
+              "summary": "A concise 2-3 sentence overview of the conversation and results",
+              "missed_emi_reason": "Brief description of why they missed the EMI (e.g., job loss, medical expense, or 'Not specified')",
+              "payment_intent": "Must be exactly one of: 'promised', 'refused', 'partial', 'escalate', or 'unknown'",
+              "promised_payment_date": "Date in YYYY-MM-DD format if they agreed to a date, otherwise empty string",
+              "promised_amount": "Total numerical amount in Rs they promised to pay, or empty string if not promised",
+              "sentiment": "Overall predominant sentiment of the customer: 'positive', 'neutral', 'negative', 'angry', 'frustrated', 'stressed', 'hopeful'",
+              "risk_assessment": "Assessed collection risk: 'Low', 'Medium', or 'High' based on tone, delays, and willingness to pay",
+              "next_action": "Recommended next step (e.g., 'Schedule collection call', 'Escalate to litigation', 'Initiate manual review')"
+            }}
+            """
+            
+            model = genai.GenerativeModel(model_name)
+            # Use JSON output option
+            response = model.generate_content(
+                prompt, 
+                generation_config={"response_mime_type": "application/json"}
+            )
+            data = json.loads(response.text.strip())
+            return data
+        except Exception:
+            pass
+
+    # 2. Try OpenAI API
+    if openai_key:
+        try:
+            from openai import OpenAI
+            client = OpenAI(api_key=openai_key)
+            model_name = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+            
+            prompt = f"""
+            Analyze the loan collection transcript and populate the summary JSON schema.
+            TRANSCRIPT:
+            {chat_transcript}
+            """
+            
+            schema_instruction = """
+            Return ONLY a JSON object with fields:
+            {
+              "summary": "...",
+              "missed_emi_reason": "...",
+              "payment_intent": "promised/refused/partial/escalate/unknown",
+              "promised_payment_date": "YYYY-MM-DD or empty",
+              "promised_amount": "numerical or empty",
+              "sentiment": "...",
+              "risk_assessment": "Low/Medium/High",
+              "next_action": "..."
+            }
+            """
+            
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": "You are a data extraction assistant. Output JSON only."},
+                    {"role": "user", "content": f"{prompt}\n\n{schema_instruction}"}
+                ],
+                response_format={"type": "json_object"},
+                temperature=0.0
+            )
+            data = json.loads(response.choices[0].message.content.strip())
+            return data
+        except Exception:
+            pass
+
+    # 3. Rule-based Text Analyzer Fallback
+    summary_dict = default_response.copy()
+    customer_str = joined_customer_texts.lower()
+    
+    # Estimate missed emi reason
+    reasons = []
+    if "job" in customer_str or "unemployed" in customer_str or "laid off" in customer_str or "salary" in customer_str:
+        reasons.append("Job loss / financial distress")
+    if "medical" in customer_str or "hospital" in customer_str or "accident" in customer_str or "sick" in customer_str or "doctor" in customer_str:
+        reasons.append("Medical emergency")
+    if "wrong" in customer_str or "dispute" in customer_str or "incorrect" in customer_str or "charges" in customer_str:
+        reasons.append("Disputed loan charges")
+    if "already" in customer_str or "done" in customer_str:
+        reasons.append("Claimed already paid")
+    
+    if reasons:
+        summary_dict["missed_emi_reason"] = " and ".join(reasons)
+    else:
+        # Check if conversation table has a pre-existing missed reason
+        if conversation.loan and conversation.loan.payment_emi_missed_reason and conversation.loan.payment_emi_missed_reason != "Not captured yet":
+            summary_dict["missed_emi_reason"] = conversation.loan.payment_emi_missed_reason
+    
+    # Estimate payment intent
+    if "WANTS_HUMAN_AGENT" in all_intents:
+        summary_dict["payment_intent"] = "escalate"
+    elif "WANTS_TO_PAY" in all_intents or "ALREADY_PAID" in all_intents:
+        summary_dict["payment_intent"] = "promised"
+    elif "PARTIAL_PAYMENT" in all_intents:
+        summary_dict["payment_intent"] = "partial"
+    elif "CANNOT_PAY" in all_intents or "ANGRY" in all_intents:
+        summary_dict["payment_intent"] = "refused"
+    else:
+        summary_dict["payment_intent"] = "unknown"
+        
+    # Extrapolate promised date and amount if promised or partial
+    if summary_dict["payment_intent"] in ["promised", "partial"]:
+        estimated_date = parse_promised_date(joined_customer_texts)
+        if estimated_date:
+            summary_dict["promised_payment_date"] = estimated_date
+        else:
+            # Estimate 7 days from now as a default
+            summary_dict["promised_payment_date"] = (datetime.date.today() + datetime.timedelta(days=7)).strftime("%Y-%m-%d")
+            
+        emi_amt = conversation.loan.emi_amount if conversation.loan else 5000.0
+        summary_dict["promised_amount"] = parse_promised_amount(joined_customer_texts, emi_amt)
+        if summary_dict["payment_intent"] == "partial":
+            summary_dict["promised_amount"] = round(summary_dict["promised_amount"] * 0.5, 2)
+            
+    # Predominant sentiment
+    if all_sentiments:
+        # Most frequent sentiment in list
+        summary_dict["sentiment"] = max(set(all_sentiments), key=all_sentiments.count)
+    else:
+        summary_dict["sentiment"] = "neutral"
+        
+    # Risk Assessment
+    dpd = conversation.loan.days_past_due if conversation.loan else 0
+    if summary_dict["payment_intent"] == "refused" or dpd > 30 or summary_dict["sentiment"] == "angry":
+        summary_dict["risk_assessment"] = "High"
+    elif summary_dict["payment_intent"] in ["partial", "unknown"] or dpd > 10:
+        summary_dict["risk_assessment"] = "Medium"
+    else:
+        summary_dict["risk_assessment"] = "Low"
+        
+    # Next Action
+    if summary_dict["payment_intent"] == "promised":
+        summary_dict["next_action"] = f"Track repayment commitment on {summary_dict['promised_payment_date']}"
+    elif summary_dict["payment_intent"] == "partial":
+        summary_dict["next_action"] = f"Track partial payment and arrange callback for remaining balance"
+    elif summary_dict["payment_intent"] == "escalate":
+        summary_dict["next_action"] = "Transfer account to human manager callback queue"
+    elif summary_dict["payment_intent"] == "refused":
+        summary_dict["next_action"] = "Escalate to senior recovery field team"
+    else:
+        summary_dict["next_action"] = "Schedule standard re-contact via chatbot in 48 hours"
+        
+    # Generate Narrative Summary
+    cust_name = conversation.customer.full_name if conversation.customer else "Customer"
+    loan_type = conversation.loan.loan_type if conversation.loan else "Loan"
+    status_summary = f"Contacted borrower {cust_name} regarding their overdue {loan_type}."
+    
+    if summary_dict["payment_intent"] == "promised":
+        status_summary += f" The conversation was cooperative. They promised a full repayment of Rs. {summary_dict['promised_amount']} on {summary_dict['promised_payment_date']}."
+    elif summary_dict["payment_intent"] == "partial":
+        status_summary += f" The borrower requested a partial payment arrangement. They agreed to pay Rs. {summary_dict['promised_amount']} on {summary_dict['promised_payment_date']}."
+    elif summary_dict["payment_intent"] == "refused":
+        status_summary += f" The borrower stated they cannot pay. The stated reason was: {summary_dict['missed_emi_reason'] or 'unspecified financial issues'}."
+    elif summary_dict["payment_intent"] == "escalate":
+        status_summary += f" The customer requested escalation or refused to negotiate with the automated agent."
+    else:
+        status_summary += f" The conversation concluded with unclear payment commitment."
+        
+    summary_dict["summary"] = status_summary
+    return summary_dict
+
+==================== ./services/sentiment_detector.py ====================
+
+import os
+import json
+from dotenv import load_dotenv
+from utils.constants import SENTIMENTS
+
+# Load environment variables
+load_dotenv()
+
+def detect_sentiment(message: str) -> str:
+    """
+    Classify the customer's sentiment into one of the predefined categories:
+    positive, neutral, negative, angry, frustrated, stressed, hopeful.
+    """
+    if not message or not message.strip():
+        return "neutral"
+        
+    cleaned_message = message.strip()
+    
+    gemini_key = os.getenv("GEMINI_API_KEY")
+    openai_key = os.getenv("OPENAI_API_KEY")
+    
+    # 1. Try Gemini API
+    if gemini_key:
+        try:
+            import google.generativeai as genai
+            genai.configure(api_key=gemini_key)
+            model_name = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+            
+            prompt = f"""
+            Analyze the following loan customer message and classify their emotional sentiment.
+            You MUST select exactly one label from this list:
+            {", ".join(SENTIMENTS)}
+            
+            Customer message: "{cleaned_message}"
+            
+            Rules:
+            - If they sound polite, cooperative, or agree to pay: positive
+            - If they have a standard factual tone, asking basic questions: neutral
+            - If they refuse, disagree, or express mild complaints: negative
+            - If they are highly irritated, shouting, using uppercase, or complaining about harassment: angry
+            - If they express deep irritation, impatience, or annoyance: frustrated
+            - If they explain difficult life conditions, health crises, job loss, or feel anxious: stressed
+            - If they are optimistic about getting money soon, trying their best, or promising payment: hopeful
+            
+            Respond with ONLY the exact classified label as a lowercase raw string. No markdown, no quotes, no explanation.
+            """
+            
+            model = genai.GenerativeModel(model_name)
+            response = model.generate_content(prompt)
+            result = response.text.strip().lower()
+            
+            # Match against sentiments list
+            for s in SENTIMENTS:
+                if s in result:
+                    return s
+            if result in SENTIMENTS:
+                return result
+        except Exception:
+            pass
+
+    # 2. Try OpenAI API
+    if openai_key:
+        try:
+            from openai import OpenAI
+            client = OpenAI(api_key=openai_key)
+            model_name = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+            
+            prompt = f"Classify the sentiment of this message into one of these: {', '.join(SENTIMENTS)}.\nMessage: \"{cleaned_message}\"\nRespond with only the lowercase sentiment name."
+            
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": "You are a helpful sentiment classifier. Respond with only the class name."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.0,
+                max_tokens=10
+            )
+            result = response.choices[0].message.content.strip().lower()
+            for s in SENTIMENTS:
+                if s in result:
+                    return s
+        except Exception:
+            pass
+
+    # 3. Rule-based Heuristic Fallback
+    msg = cleaned_message.lower()
+    
+    # Check angry
+    if any(word in msg for word in ["harass", "threat", "stop calling", "sue", "court", "complaint", "rude", "worst", "unacceptable", "irritat"]):
+        return "angry"
+    # Check frustrated
+    if any(word in msg for word in ["tired", "sick of", "fed up", "nonsense", "why", "again", "already told", "pointless"]):
+        return "frustrated"
+    # Check stressed
+    if any(word in msg for word in ["stress", "worry", "tension", "difficult", "struggl", "sorry", "lost job", "hospital", "illness", "emergency", "health", "problem"]):
+        return "stressed"
+    # Check hopeful
+    if any(word in msg for word in ["try", "hope", "soon", "next week", "arrange", "arrange", "manage", "by friday", "promise"]):
+        return "hopeful"
+    # Check positive
+    if any(word in msg for word in ["sure", "yes", "ok", "okay", "definitely", "thank you", "thanks", "agree", "clear today", "correct"]):
+        return "positive"
+    # Check negative
+    if any(word in msg for word in ["no", "never", "cannot", "can't", "don't", "impossible", "won't", "refuse"]):
+        return "negative"
+        
+    return "neutral"
+
+==================== ./services/intent_detector.py ====================
+
+import os
+import json
+from dotenv import load_dotenv
+from utils.constants import INTENTS
+
+# Load environment variables
+load_dotenv()
+
+def detect_intent(message: str) -> str:
+    """
+    Classify the customer's intent into one of the predefined categories:
+    WANTS_TO_PAY, PARTIAL_PAYMENT, NEEDS_EXTENSION, CANNOT_PAY, LOST_JOB,
+    MEDICAL_EMERGENCY, DISPUTES_AMOUNT, ALREADY_PAID, WANTS_HUMAN_AGENT,
+    ANGRY, CONFUSED, UNKNOWN.
+    """
+    if not message or not message.strip():
+        return "UNKNOWN"
+        
+    cleaned_message = message.strip()
+    
+    gemini_key = os.getenv("GEMINI_API_KEY")
+    openai_key = os.getenv("OPENAI_API_KEY")
+    
+    # 1. Try Gemini API
+    if gemini_key:
+        try:
+            import google.generativeai as genai
+            genai.configure(api_key=gemini_key)
+            model_name = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+            
+            prompt = f"""
+            Analyze the following loan customer message and classify their primary intent.
+            You MUST select exactly one label from this list:
+            {", ".join(INTENTS)}
+            
+            Customer message: "{cleaned_message}"
+            
+            Rules:
+            - If they mention paying, wanting to clear, or arranging funds: WANTS_TO_PAY
+            - If they can only pay a portion or ask about paying in parts: PARTIAL_PAYMENT
+            - If they ask for more time, an extension, or to pay later: NEEDS_EXTENSION
+            - If they flatly state they cannot pay, have no money: CANNOT_PAY
+            - If they lost their job, got laid off, or are unemployed: LOST_JOB
+            - If they mention medical issues, illness, hospitals, surgeries, or doctor: MEDICAL_EMERGENCY
+            - If they claim the amount is wrong, dispute penalty fees, or complain about rates: DISPUTES_AMOUNT
+            - If they say they already transferred or paid the amount: ALREADY_PAID
+            - If they demand to speak to a real person, agent, representative, or manager: WANTS_HUMAN_AGENT
+            - If they are highly irritated, venting, or complaining about harassment: ANGRY
+            - If they don't understand the loan terms, ask for explanation, or express confusion: CONFUSED
+            - If it does not fit any of the above: UNKNOWN
+            
+            Respond with ONLY the exact classified label as a raw string. No markdown, no quotes, no explanation.
+            """
+            
+            model = genai.GenerativeModel(model_name)
+            response = model.generate_content(prompt)
+            result = response.text.strip().upper()
+            
+            # Clean up the output in case it included markdown or quotes
+            for intent in INTENTS:
+                if intent in result:
+                    return intent
+            # Fallback within Gemini if string didn't match perfectly
+            if result in INTENTS:
+                return result
+        except Exception as e:
+            # Let it fall through to OpenAI or Rule-based
+            pass
+
+    # 2. Try OpenAI API
+    if openai_key:
+        try:
+            from openai import OpenAI
+            client = OpenAI(api_key=openai_key)
+            model_name = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+            
+            prompt = f"Classify this customer's loan collection message into one of these intents: {', '.join(INTENTS)}.\nMessage: \"{cleaned_message}\"\nRespond with only the intent name."
+            
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": "You are a helpful classifier. Respond with only the class name."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.0,
+                max_tokens=10
+            )
+            result = response.choices[0].message.content.strip().upper()
+            for intent in INTENTS:
+                if intent in result:
+                    return intent
+        except Exception:
+            pass
+
+    # 3. Rule-based / Keyword Heuristic Fallback
+    msg = cleaned_message.lower()
+    
+    if "already paid" in msg or "already sent" in msg or "paid yesterday" in msg or "payment done" in msg or "cleared" in msg:
+        return "ALREADY_PAID"
+    if "speak to" in msg or "human" in msg or "agent" in msg or "representative" in msg or "manager" in msg or "transfer" in msg or "call me" in msg:
+        return "WANTS_HUMAN_AGENT"
+    if "job" in msg or "unemployed" in msg or "layoff" in msg or "laid off" in msg or "fired" in msg or "salary delayed" in msg:
+        return "LOST_JOB"
+    if "hospital" in msg or "medical" in msg or "accident" in msg or "sick" in msg or "health" in msg or "doctor" in msg or "illness" in msg:
+        return "MEDICAL_EMERGENCY"
+    if "extension" in msg or "more time" in msg or "postpone" in msg or "next week" in msg or "later" in msg or "delay" in msg or "few days" in msg:
+        return "NEEDS_EXTENSION"
+    if "part" in msg or "half" in msg or "some" in msg or "installment" in msg or "partial" in msg or "only 5000" in msg or "reduce emi" in msg:
+        return "PARTIAL_PAYMENT"
+    if "will pay" in msg or "can pay" in msg or "gonna pay" in msg or "clear it" in msg or "arrange" in msg or "promise to pay" in msg or "pay today" in msg:
+        return "WANTS_TO_PAY"
+    if "cannot" in msg or "can't pay" in msg or "unable" in msg or "impossible" in msg or "no money" in msg or "broke" in msg or "no funds" in msg:
+        return "CANNOT_PAY"
+    if "wrong" in msg or "dispute" in msg or "incorrect" in msg or "cheat" in msg or "high interest" in msg or "charges" in msg or "extra fee" in msg:
+        return "DISPUTES_AMOUNT"
+    if "angry" in msg or "stop calling" in msg or "harass" in msg or "threat" in msg or "court" in msg or "sue" in msg or "police" in msg:
+        return "ANGRY"
+    if "confused" in msg or "don't understand" in msg or "explain" in msg or "how much" in msg or "details" in msg or "breakup" in msg:
+        return "CONFUSED"
+        
+    return "UNKNOWN"

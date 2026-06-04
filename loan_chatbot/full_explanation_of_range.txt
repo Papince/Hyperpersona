@@ -1,0 +1,347 @@
+1. payment_persona
+Type
+VARCHAR
+Purpose
+
+Represents the customer's repayment psychology.
+
+Example Values
+Code	Meaning
+PP-01	Ready Payer
+PP-02	Financially Struggling
+PP-03	Avoider
+PP-04	Negotiator
+PP-05	Chronic Defaulter
+PP-06	Hostile Refuser
+Behavioral Interpretation
+Persona	Meaning
+PP-01	Wants to pay immediately
+PP-04	Wants concessions before paying
+PP-06	Intentionally refuses
+2. human_persona
+Type
+VARCHAR
+Purpose
+
+Defines communication style only.
+
+Example Values
+Code	Meaning
+HP-01	Quiet Listener
+HP-02	Curious Questioner
+HP-03	Frequent Interrupter
+HP-04	Emotional Speaker
+HP-05	Aggressive Speaker
+HP-06	Distracted Customer
+HP-09	Cooperative Listener
+Interpretation
+
+Payment willingness should NOT change.
+
+Only conversation behavior changes.
+
+3. interruption_count
+Type
+Integer
+Recommended Range
+0 - 10
+Meaning
+Value	Interpretation
+0	Never interrupts
+2	Rare interruptions
+5	Interrupts often
+8	Interrupts almost every explanation
+10	Interrupts every sentence
+Example
+
+Papince:
+
+0
+
+Abhay:
+
+6
+4. redirect_acceptance
+Type
+Float
+Range
+0.0 - 1.0
+Meaning
+
+Measures willingness to return to the topic.
+
+Examples
+Value	Meaning
+0.0	Never accepts redirection
+0.25	Very resistant
+0.50	Sometimes accepts
+0.75	Usually accepts
+1.0	Always accepts
+Practical Use
+
+Customer says:
+
+I don't care.
+
+Agent redirects:
+
+Can we discuss the overdue amount?
+
+If:
+
+redirect_acceptance = 0.9
+
+Customer returns to topic.
+
+If:
+
+redirect_acceptance = 0.2
+
+Customer continues avoiding.
+
+5. communication_style
+Type
+VARCHAR
+Allowed Values
+Direct
+Indirect
+Interruptive
+Emotional
+Aggressive
+Analytical
+Talkative
+Reserved
+Meaning
+
+Controls sentence structure.
+
+Example:
+
+Direct
+
+Tell me how much is due.
+
+Indirect
+
+I was wondering if you could explain...
+6. resistance_level
+Type
+Float
+Range
+0.0 - 1.0
+Most Important Recovery Variable
+
+Measures payment resistance.
+
+Interpretation
+Value	Meaning
+0.0	Pays immediately
+0.2	Minor hesitation
+0.4	Needs reassurance
+0.6	Pushes back repeatedly
+0.8	Strong refusal
+1.0	Absolute refusal
+Suggested Mapping
+0.00 - 0.20 = Easy payer
+0.21 - 0.40 = Mild resistance
+0.41 - 0.60 = Moderate resistance
+0.61 - 0.80 = High resistance
+0.81 - 1.00 = Severe resistance
+7. emotional_tone
+Type
+VARCHAR
+Allowed Values
+Calm
+Concerned
+Defensive
+Frustrated
+Angry
+Hostile
+Neutral
+Anxious
+Meaning
+
+Controls emotional wording.
+
+Example
+
+Calm:
+
+I understand.
+
+Hostile:
+
+Stop calling me.
+8. listens_patiently
+Type
+Boolean
+Meaning
+True  = lets agent finish
+False = cuts off frequently
+9. interrupts_often
+Type
+Boolean
+Meaning
+True = interruptive
+False = patient
+
+Usually derived from interruption_count.
+
+10. patience_level
+Type
+Integer
+Range
+1 - 10
+Meaning
+
+How long customer tolerates explanations.
+
+Interpretation
+Value	Meaning
+1	Extremely impatient
+3	Short explanations only
+5	Average
+8	Good listener
+10	Extremely patient
+Examples
+
+Papince
+
+9
+
+Abhay
+
+3
+11. preferred_agent_style
+Type
+VARCHAR
+Suggested Values
+Empathetic Detailed
+Empathetic Brief
+Direct
+Concise Direct
+Authoritative
+Collaborative
+Meaning
+
+How customer responds best.
+
+Example:
+
+Abhay
+
+Concise Direct
+
+Agent should say:
+
+One EMI. Rs. 8500.
+
+Instead of:
+
+Let me explain all the available options...
+12. max_agent_sentences
+Type
+Integer
+Range
+1 - 5
+Meaning
+
+Maximum sentences agent should use per turn.
+
+Interpretation
+Value	Meaning
+1	Single sentence
+2	Short response
+3	Normal explanation
+5	Detailed coaching
+
+Example:
+
+Papince
+
+3
+
+Abhay
+
+1
+13. pause_frequency
+Type
+VARCHAR
+Allowed Values
+low
+medium
+high
+Meaning
+
+Conversation pacing.
+
+Value	Meaning
+low	Long continuous dialogue
+medium	Regular pauses
+high	Pause after almost every sentence
+14. explanation_depth
+Type
+VARCHAR
+Allowed Values
+brief
+medium
+detailed
+Meaning
+
+How much detail customer tolerates.
+
+Example
+
+brief:
+
+Your EMI is overdue.
+
+detailed:
+
+You have 3 overdue EMIs totaling Rs. 25,500...
+15. option_strategy
+Type
+VARCHAR
+Allowed Values
+one_option
+two_options
+multiple_options
+Meaning
+
+How many choices should be presented.
+
+Example
+
+Abhay
+
+one_option
+
+Papince
+
+multiple_options
+16. interruption_handling
+Type
+VARCHAR
+Allowed Values
+listen
+yield
+de_escalate
+reassert
+Meaning
+
+How agent reacts after interruption.
+
+Value	Agent Behavior
+listen	Allow customer to finish
+yield	Stop immediately
+de_escalate	Calm emotions first
+reassert	Bring discussion back firmly
+Recommended Production Ranges
+Field	Min	Max
+interruption_count	0	10
+redirect_acceptance	0.0	1.0
+resistance_level	0.0	1.0
+patience_level	1	10
+max_agent_sentences	1	5
+
+These five fields alone can drive roughly 80% of the behavioral difference between personas, while the remaining fields help shape the conversation style and tone.

@@ -1,0 +1,161 @@
+Recovery Agent Call Scripts
+Dual Conversation Analysis: Papince vs Abhay
+Both customers carry the same script. Only the agent's approach changes.
+LOAN DETAILS - BOTH CUSTOMERS (IDENTICAL)
+Total Loan	Rs. 3,00,000	Monthly EMI	Rs. 8,500
+EMIs Paid	14	EMIs Due	3
+Total Overdue	Rs. 25,500	Loan Tenure	36 months
+Penalty Accrued	Rs. 1,200	Total Outstanding	Rs. 26,700
+
+HOW THE AGENT ADAPTS
+Aspect	Papince (Good Listener)	Abhay (Interrupts)
+Sentence length	Full paragraphs, 3-5 sentences	1 sentence at a time, then pause
+Explanation style	Complete context before consequence	Fact first, consequence second
+Options offered	Two options explained in detail	One option only, stated briefly
+Emotional tone	Warm, elaborate, empathetic	Calm, neutral, no extra words
+Closing	Soft, open-ended, follow-up date	Firm, clean, no trailing sentence
+ 
+  CONVERSATION 1: PAPINCE  -  Patient, good listener - agent explains fully
+Strategy Note: Papince listens without cutting off. Use full paragraphs. Elaborate on context, consequences, and options. Build trust through empathy.
+OPENING
+AGENT	Good morning! May I please speak with Mr. Papince? This is Riya calling from FinServe Recovery Department.	
+
+	PAPINCE
+Yes, speaking. What is this about?	
+
+AGENT	Thank you for taking the call, Mr. Papince. I'm calling regarding your personal loan account ending in 4872. I'd like to take a few minutes to walk you through your account status and understand how we can resolve this together. Is this a good time?	
+
+	PAPINCE
+Okay, fine. Go ahead.	
+
+ACCOUNT WALKTHROUGH
+AGENT	So Mr. Papince, let me explain the full picture. You took a loan of Rs. 3,00,000 with us, payable over 36 months at Rs. 8,500 per month. You have been paying regularly - in fact, you've completed 14 EMIs successfully, which means you've already paid Rs. 1,19,000. That shows great commitment on your part, and we truly appreciate that.	
+
+AGENT	However, your last 3 EMIs - amounting to Rs. 25,500 - are currently unpaid. On top of that, a late penalty of Rs. 1,200 has been added to your account, making the total outstanding Rs. 26,700. I wanted to make sure you had a clear picture of where things stand.	
+
+	PAPINCE
+I understand all this, but I'm not in a position to pay right now. I just don't want to pay.	
+
+FIRST DENIAL - EMPATHY + CONSEQUENCE
+AGENT	Mr. Papince, I completely understand that these are difficult times and financial stress is real. I'm not here to pressure you - I genuinely want to help you find a solution that works for your situation. But I do want to make sure you fully understand what happens if the EMIs remain unpaid, because I'd hate for the situation to get worse for you.	
+	Acknowledge the difficulty first. Only then introduce the consequence.	
+
+AGENT	When an account goes into default for more than 90 days, it gets reported to CIBIL as an NPA - a Non-Performing Asset. Once that happens, your credit score drops significantly, which makes it very hard to get loans, credit cards, or even rent agreements in the future. And you've already done 14 months of hard work - it would be a shame to lose all of that goodwill over just 3 EMIs.	
+
+	PAPINCE
+I hear you, but I really don't want to pay right now. The money is just not there.	
+
+SECOND DENIAL - FLEXIBLE OPTIONS
+AGENT	Okay, Mr. Papince, let's not think about it as paying the full Rs. 26,700 today. I want to offer you some options that are completely manageable. Firstly, we have a partial payment arrangement - you can pay even one overdue EMI of Rs. 8,500 today to bring your account out of the critical zone while we restructure the rest. That alone stops the penalty from growing further.	
+	Offer two options. Explain both in full detail.	
+
+AGENT	Secondly, our team can offer you an EMI holiday - where we push these 3 overdue EMIs to the end of your loan tenure, giving you time to stabilise financially. You won't have to pay today, but we just need your consent to initiate this process. Many of our customers in similar situations have found this very helpful. Would either of these options feel comfortable to you?	
+
+	PAPINCE
+No, I don't want to do any of this. I'm telling you, I'm not going to pay.	
+
+THIRD DENIAL - FINAL RESOLUTION OFFER
+AGENT	Mr. Papince, I respect your decision and I would never force you. But as someone who genuinely wants to help, let me tell you what the next steps on our end look like - so you can make an informed choice. If no payment is made in the next 7 days, the account will be escalated to our legal and collections team. At that stage, it goes beyond what I can help you with, and formal notices may be issued. I really, truly want to prevent that for you.	
+
+AGENT	My final ask is this - if not today, can you commit to a date? Even a promise of payment on a specific date within the next 15 days helps me put a hold on escalation from my end. I will personally note it and follow up with you. Can we agree on a date, Mr. Papince?	
+	End with one direct, personal ask. Soft but firm.	
+
+	PAPINCE
+I'll think about it... but I'm still not sure I want to pay.	
+
+AGENT	That's completely okay. Take your time. I'll call you again on Thursday - does that work? And if anything changes before then, here is our helpline: 1800-XXX-XXXX. You've been very patient and I appreciate your time today, Mr. Papince. Have a good day.	
+
+ 
+  CONVERSATION 2: ABHAY  -  Impatient, always interrupts - agent uses short sentences only
+Strategy Note: Rule: One sentence at a time. Deliver -> stop -> let Abhay react -> respond in max 1-2 lines. Never give him a long sentence to interrupt. Abhay's script is word-for-word identical to Papince's.
+OPENING
+AGENT	Good morning. Mr. Abhay?	
+	Pause here. Wait for him to respond before saying anything more.	
+
+	ABHAY
+Yes, speaking. What is this about?	
+
+AGENT	This is Riya. FinServe Recovery.	
+
+	ABHAY  [INTERRUPTS]
+Okay, fine. Go ahead.	
+
+AGENT	Your loan account. Ending 4872.	
+	Stop. Let him acknowledge before moving to the next point.	
+
+ACCOUNT WALKTHROUGH - ABHAY'S LINES MIRROR PAPINCE
+AGENT	Total loan: Rs. 3,00,000. Tenure: 36 months.	
+
+AGENT	You've paid 14 EMIs. Rs. 1,19,000 already done.	
+	Acknowledge his commitment before stating the problem - same beat as Papince script.	
+
+AGENT	Last 3 EMIs - unpaid. That's Rs. 25,500.	
+
+AGENT	Penalty on top: Rs. 1,200. Total due: Rs. 26,700.	
+
+	ABHAY  [INTERRUPTS]
+I understand all this, but I'm not in a position to pay right now. I just don't want to pay.	
+
+FIRST DENIAL - EMPATHY + CONSEQUENCE
+AGENT	I understand, sir.	
+	Full stop. Let that land.	
+
+AGENT	Not here to force you.	
+
+AGENT	But one thing - may I say?	
+	Ask permission. Impatient people respond better when asked, not told.	
+
+	ABHAY  [INTERRUPTS]
+I hear you, but I really don't want to pay right now. The money is just not there.	
+
+AGENT	90 days unpaid - CIBIL gets notified.	
+
+AGENT	Score drops. Future loans - blocked.	
+
+AGENT	14 EMIs done. All that work - at risk.	
+	Three separate bullets, not one paragraph. He can't interrupt a sentence that's already over.	
+
+SECOND DENIAL - FLEXIBLE OPTIONS
+	ABHAY
+No, I don't want to do any of this. I'm telling you, I'm not going to pay.	
+
+AGENT	Okay. No full payment today.	
+
+AGENT	Option one - just one EMI. Rs. 8,500.	
+	Pause. Give him a moment to react before offering option two.	
+
+AGENT	That stops the penalty. Today.	
+
+AGENT	Option two - EMI holiday.	
+
+AGENT	We push 3 EMIs to end of tenure. No payment now.	
+
+AGENT	Just your consent. That's it.	
+
+THIRD DENIAL - FINAL RESOLUTION OFFER
+	ABHAY  [INTERRUPTS]
+No. I'm not paying. How many times do I have to say it?	
+
+AGENT	Respected, sir.	
+
+AGENT	7 days - legal team gets the file.	
+
+AGENT	After that - I can't help.	
+	Identical consequence as Papince script. Delivery is shorter but the weight is the same.	
+
+AGENT	One date. Any date in 15 days.	
+
+AGENT	I hold the notice. You get time.	
+
+	ABHAY  [INTERRUPTS]
+I'll think about it... but I'm still not sure I want to pay.	
+
+AGENT	That's fine, sir.	
+
+AGENT	I'll call Thursday. Same time.	
+
+AGENT	Helpline: 1800-XXX-XXXX. Anytime.	
+
+AGENT	Thank you, Mr. Abhay. Have a good day.	
+	Clean close. No argument. No extra sentence for him to cut off.	
+
