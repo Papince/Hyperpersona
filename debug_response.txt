@@ -1,0 +1,5 @@
+=== GROQ ===
+{
+  "next_stage": "STAGE 7 — COMMITMENT_CAPTURE",
+   "reply": "I understand you're currently not willing to pay, can you please tell me if you'd be able to make a payment at a later date?"
+}

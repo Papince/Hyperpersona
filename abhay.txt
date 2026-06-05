@@ -1,0 +1,49 @@
+🛡️ Current Recovery Stage: STAGE 5 — OBJECTION_HANDLING
+
+🤖 FinGuard Collection Bot
+This is Riya calling from FinServe Recovery Department, I'd like to speak with Abhay, can you please confirm your identity?
+👤 You (Simulating Abhay)
+yes
+🔍 Intent: UNKNOWN 🎭 Sentiment: positive
+🤖 FinGuard Collection Bot
+This is Riya calling from FinServe Recovery Department, I have confirmed your identity as Abhay, and I would like to discuss your loan details with you, but first, is this a good time to talk?
+👤 You (Simulating Abhay)
+yes
+🔍 Intent: UNKNOWN 🎭 Sentiment: positive
+🤖 FinGuard Collection Bot
+You've confirmed your availability, so I'd like to discuss your loan details now, specifically the personal loan of Rs. 300000, with an outstanding amount of Rs. 38000, and I appreciate the total amount of Rs. 112500 you've paid so far.
+👤 You (Simulating Abhay)
+I hear you, but I really don't want to pay right now. The money is just not there.
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+You've mentioned that the money is not there, can you please help me understand what's causing this difficulty in making the payments, is it due to a temporary financial setback or something more long-term?
+👤 You (Simulating Abhay)
+No, I don't want to do any of this. I'm telling you, I'm not going to pay.
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand you're currently not willing to pay, and I'm here to listen and help find a solution, can you please tell me what's causing this difficulty in making the payments?
+👤 You (Simulating Abhay)
+No. I'm not paying. How many times do I have to say it?
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: angry
+🤖 FinGuard Collection Bot
+I understand that you're stating you won't pay, and I acknowledge your concern, but I'd like to discuss possible consequences of non-payment on your credit score.
+👤 You (Simulating Abhay)
+I'll think about it... but I'm still not sure I want to pay.
+🔍 Intent: CONFUSED 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand you have concerns about paying, let's discuss possible solutions to get your loan back on track, what's the main reason you're hesitant to pay at this time?
+👤 You (Simulating Abhay)
+no, i don't want to pay
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand that you're currently not willing to pay, can you please share with me what's stopping you from making the payment, so I can better understand your situation?
+👤 You (Simulating Abhay)
+i don't want to pay
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand you're hesitant to pay, let's discuss possible solutions to get your loan back on track, can you tell me what's making it difficult for you to make the payments?
+👤 You (Simulating Abhay)
+Basically, i don't want to pay
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand that you're currently not willing to pay, can you please help me understand what's causing this decision so I can better assist you?

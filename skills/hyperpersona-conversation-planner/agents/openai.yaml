@@ -1,0 +1,4 @@
+interface:
+  display_name: "HyperPersona Conversation Planner"
+  short_description: "Plans tone and pacing from customer persona data"
+  default_prompt: "Use $hyperpersona-conversation-planner to analyze a customer data record and loan details before responding."

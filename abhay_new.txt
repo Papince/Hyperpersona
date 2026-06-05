@@ -1,0 +1,31 @@
+This is Riya calling from FinServe Recovery Department, I am calling to discuss your personal loan account, can you please confirm your identity and let me know if this is a good time to talk about your loan?
+👤 You (Simulating Abhay)
+yes
+🔍 Intent: UNKNOWN 🎭 Sentiment: positive
+🤖 FinGuard Collection Bot
+You've confirmed your availability, so let's discuss your loan details: your personal loan of Rs. 300000 has a pending amount of Rs. 45000, with an EMI amount of Rs. 7500 and 5 pending EMIs, and I appreciate the total amount you've paid so far, which is Rs. 112500.
+👤 You (Simulating Abhay)
+no, i don't want to pay.
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand you're currently not willing to pay, and I'm here to listen and help find a solution that works for you.
+👤 You (Simulating Abhay)
+no, i don't want to pay
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand you're currently not willing to pay, but I'd like to offer a solution to help you get back on track with your loan repayments, such as breaking down the overdue EMI into smaller weekly payments of Rs. 2,500 each.
+👤 You (Simulating Abhay)
+no, i don't want to pay
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand you're currently unable to pay, can you please provide a specific date when you'll be able to make a payment.
+👤 You (Simulating Abhay)
+no, i don't want to pay.
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand you're currently not willing to pay, can you please provide a future date when you might be able to make a payment, so I can update your account accordingly.
+👤 You (Simulating Abhay)
+no, i don't want to pay.
+🔍 Intent: CANNOT_PAY 🎭 Sentiment: negative
+🤖 FinGuard Collection Bot
+I understand you're currently not willing to pay, can you please tell me if you'd be able to make a payment at a later date?
